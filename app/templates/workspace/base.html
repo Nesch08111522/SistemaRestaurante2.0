@@ -2,15 +2,16 @@
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  {% include 'partials/theme_head.html' %}
   <meta name="robots" content="noindex,nofollow"><meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="theme-color" content="#0e1520">
   <title>{% block title %}Mi espacio{% endblock %} · SmartResto</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">
   {% block head %}{% endblock %}
 </head>
-<body class="workspace">
-<a class="skip-link" href="#workspace-content">Saltar al contenido</a>
 {% set user = current_user or {} %}
+<body class="workspace workspace-{{ user.get('role','guest') }}">
+<a class="skip-link" href="#workspace-content">Saltar al contenido</a>
 {% macro icon(kind) -%}<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="#icon-{{ kind }}"></use></svg>{%- endmacro %}
 <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="icon-home"><path d="m3 10 9-7 9 7v10H3zM9 20v-7h6v7"/></symbol>
@@ -38,7 +39,7 @@
 </aside>
 <button class="ws-backdrop" type="button" aria-label="Cerrar navegación" hidden></button>
 <div class="ws-main">
-  <header class="ws-topbar"><div class="ws-top-left"><button class="ws-menu-toggle icon-button" aria-label="Abrir navegación" aria-controls="workspace-navigation" aria-expanded="false">{{ icon('menu') }}</button><div><small class="muted">SmartResto / Mi espacio</small><div class="ws-top-title">{% block section %}Mi experiencia{% endblock %}</div></div></div><div class="ws-top-actions"><a class="ws-button primary ws-return" href="{{ url_for('public.home') }}"><span aria-hidden="true">←</span> Volver a SmartResto</a><span class="ws-user-name">{{ user.get('name') or user.get('username') or 'Mi cuenta' }}</span><a class="ws-avatar" href="{{ url_for('auth.profile') }}" aria-label="Mi perfil">{{ (user.get('name') or user.get('username') or 'S')[:1]|upper }}</a></div></header>
+  <header class="ws-topbar"><div class="ws-top-left"><button class="ws-menu-toggle icon-button" aria-label="Abrir navegación" aria-controls="workspace-navigation" aria-expanded="false">{{ icon('menu') }}</button><div><small class="muted">SmartResto / Mi espacio</small><div class="ws-top-title">{% block section %}Mi experiencia{% endblock %}</div></div></div><div class="ws-top-actions"><button type="button" class="ws-theme-toggle" data-theme-toggle aria-label="Activar tema claro" aria-pressed="true"><span aria-hidden="true" data-theme-icon>☀</span><span data-theme-label>Usar tema claro</span></button><a class="ws-button primary ws-return" href="{{ url_for('public.home') }}"><span aria-hidden="true">←</span> Volver a SmartResto</a><span class="ws-user-name">{{ user.get('name') or user.get('username') or 'Mi cuenta' }}</span><a class="ws-avatar" href="{{ url_for('auth.profile') }}" aria-label="Mi perfil">{{ (user.get('name') or user.get('username') or 'S')[:1]|upper }}</a></div></header>
   <main class="ws-content" id="workspace-content" tabindex="-1">
     {% for category,message in get_flashed_messages(with_categories=true) %}<p class="ws-notice {{ 'error' if category == 'error' else '' }}" role="status">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}

@@ -1,4 +1,27 @@
 from app.services.recommendations import rank_catalog
+from tests.test_qa_regression import app, data
+
+
+def test_recommend_api_accepts_legacy_widget_payload(app, data, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    from app.repositories.promociones import PromocionesRepository
+    monkeypatch.setattr(PlatosRepository, 'list_publicados', lambda *_: [{
+        'id_plato': 17, 'nombre': 'Chupe de pescado', 'precio': 28,
+        'categoria': 'Sopas', 'restricciones_dieteticas': [], 'etiquetas': ['marino'],
+    }])
+    monkeypatch.setattr(PromocionesRepository, 'list_by_restaurante', lambda *_, **__: [])
+    monkeypatch.setattr('app.ai.client._registrar_decision', lambda **_: None)
+    response = app.test_client().post('/descubrir/api/recommend', json={
+        'query': 'Quiero chupe', 'restrictions': [], 'preferences': ['pescado'],
+    })
+    assert response.status_code == 200
+    assert response.json['success'] is True
+    assert response.json['recomendacion']['items'][0]['id'] == 17
+
+
+def test_recommend_api_rejects_non_object_json(app, data):
+    response = app.test_client().post('/descubrir/api/recommend', json=['no es objeto'])
+    assert response.status_code == 400
 
 
 def test_hybrid_rank_uses_favorites_history_promotions_and_distance():

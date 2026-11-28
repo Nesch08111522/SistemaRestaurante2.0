@@ -86,6 +86,7 @@ def test_copilot_business_proposal_needs_explicit_confirmation(app, data, monkey
     restaurant = {'id_restaurante': 9, 'id_propietario': 1, 'nombre': 'La Llama', 'promocion_texto': 'Antes'}
     # The blueprint imports the repository lazily, so patch its canonical target.
     monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.list_by_owner', lambda *_: [restaurant])
+    monkeypatch.setattr('app.repositories.platos.PlatosRepository.list_by_restaurante', lambda *_: [])
     monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.get_by_id', lambda *_: restaurant)
     saved = []
     monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.update_fields', lambda *args: saved.append(args) or restaurant)

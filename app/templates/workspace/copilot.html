@@ -2,21 +2,24 @@
 {% block title %}SmartResto Copilot{% endblock %}
 {% block section %}Asistente{% endblock %}
 {% block content %}
-<section class="ws-section"><h1>SmartResto Copilot</h1>
-<p>Consulta sobre tu experiencia gastronómica y la gestión de tu negocio. El asistente no realiza cambios por sí solo.</p>
-<div id="copilot-conversation" class="ws-card" aria-live="polite" hidden></div>
-<section id="copilot-proposal" class="ws-card" hidden aria-live="polite">
-<h2>Propuesta pendiente</h2><p id="copilot-proposal-text"></p>
+<section class="copilot-shell">
+<header class="copilot-hero"><span class="copilot-orb" aria-hidden="true">✦</span><div><span class="ws-eyebrow">ASISTENTE DE IA</span><h1>SmartResto Copilot</h1>
+<p>Habla o escribe. Recibirás orientación y siempre confirmarás cualquier cambio.</p></div><span class="ws-badge good">● Sesión privada</span></header>
+<div class="copilot-layout"><section class="copilot-chat ws-card" aria-label="Conversación con SmartResto Copilot">
+<div class="copilot-chat-head"><div><strong>Copilot</strong><small>Respuestas basadas en la información disponible</small></div><span class="copilot-status-dot" aria-hidden="true"></span></div>
+<div id="copilot-conversation" class="copilot-conversation" aria-live="polite" hidden></div>
+<div class="copilot-empty" id="copilot-empty"><span aria-hidden="true">✦</span><p>¿Qué necesitas resolver hoy?</p><small>Ej.: «Ayúdame a redactar la promoción de mi restaurante»</small></div>
+<form id="copilot-question" class="copilot-composer"><label class="sr-only" for="copilot-message">Tu consulta</label>
+<textarea id="copilot-message" name="message" maxlength="1000" placeholder="Escribe o dicta tu consulta…" required></textarea>
+<div class="copilot-controls"><button id="copilot-voice" class="ws-button" type="button" aria-pressed="false"><span aria-hidden="true">◉</span> Dictar</button>
+<label class="copilot-read"><input id="copilot-read" type="checkbox"> Leer la respuesta</label><button id="copilot-audio-stop" class="copilot-audio-stop" type="button" disabled>Detener audio</button>
+<button class="ws-button primary" type="submit">Enviar <span aria-hidden="true">↑</span></button></div><p id="copilot-status" role="status"></p></form></section>
+<aside class="copilot-side"><section class="ws-card copilot-starters"><span class="ws-eyebrow">EMPIEZA POR AQUÍ</span><h2>Consultas rápidas</h2><button type="button" data-copilot-prompt="Resume los platos disponibles y sus precios."><span>☷</span> Ver mi carta</button><button type="button" data-copilot-prompt="¿Qué platos no tienen descripción y conviene completar?"><span>✦</span> Mejorar mi carta</button><button type="button" data-copilot-prompt="Propón un texto promocional breve para mi negocio."><span>↗</span> Crear promoción</button></section><section class="ws-card"><span class="ws-eyebrow">CÓMO FUNCIONA</span><ol class="copilot-steps"><li><b>1</b> Dicta o escribe tu consulta.</li><li><b>2</b> Revisa la respuesta sugerida.</li><li><b>3</b> Confirma cualquier cambio.</li></ol></section><section class="ws-card copilot-privacy"><span aria-hidden="true">⌁</span><p>El dictado solicita acceso al micrófono solo cuando pulsas “Dictar”. Revisa el texto antes de enviarlo.</p></section></aside></div>
+<section id="copilot-proposal" class="ws-card copilot-proposal" hidden aria-live="polite">
+<span class="ws-eyebrow">REVISIÓN REQUERIDA</span><h2>Propuesta pendiente</h2><p id="copilot-proposal-text"></p>
 <div class="ws-actions"><button id="copilot-confirm" class="ws-button primary" type="button">Confirmar cambio</button>
 <button id="copilot-cancel" class="ws-button" type="button">Descartar</button></div>
 </section>
-<form id="copilot-question" class="ws-card"><label for="copilot-message">Tu consulta</label>
-<textarea id="copilot-message" name="message" maxlength="1000" required></textarea>
-<div class="ws-actions"><button id="copilot-voice" class="ws-button" type="button" aria-pressed="false">Dictar consulta</button>
-<button id="copilot-audio-stop" class="ws-button" type="button" disabled>Detener lectura</button>
-<label><input id="copilot-read" type="checkbox"> Leer respuestas en voz alta</label></div>
-<small>El dictado depende del navegador y puede utilizar sus servicios de reconocimiento. Revisa el texto antes de enviarlo. Las propuestas de edición nunca se aplican sin tu confirmación.</small>
-<button class="ws-button primary" type="submit">Enviar</button>
-<p id="copilot-status" role="status"></p></form></section>
+</section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/copilot.js') }}"></script>{% endblock %}

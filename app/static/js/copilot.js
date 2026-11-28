@@ -3,6 +3,7 @@
   const form = document.getElementById('copilot-question');
   if (!form) return;
   const status = document.getElementById('copilot-status');
+  const empty = document.getElementById('copilot-empty');
   const conversation = document.getElementById('copilot-conversation');
   const input = document.getElementById('copilot-message');
   const voice = document.getElementById('copilot-voice');
@@ -29,11 +30,46 @@
       input.value = [input.value.trim(), transcript.trim()].filter(Boolean).join(' ').slice(0, 1000);
       show('Revisa el texto antes de enviarlo.');
     };
-    recognition.onerror = () => show('No se pudo usar el micrófono. Revisa los permisos o escribe tu consulta.');
+    recognition.onerror = event => {
+      const messages = { 'not-allowed': 'El micrófono está bloqueado. Permítelo en los controles del navegador y vuelve a intentar.',
+        'service-not-allowed': 'El navegador bloqueó el servicio de reconocimiento de voz.',
+        'audio-capture': 'No se encontró un micrófono disponible.', 'network': 'El servicio remoto de dictado no está disponible. Comprueba tu conexión o usa Chrome actualizado para instalar el reconocimiento local de español.',
+        'no-speech': 'No se detectó voz. Inténtalo de nuevo y habla después de que aparezca “Escuchando”.' };
+      show(messages[event.error] || 'No se pudo iniciar el micrófono. Revisa permisos y vuelve a intentar.');
+    };
     recognition.onend = () => { listening = false; voice.setAttribute('aria-pressed', 'false'); voice.textContent = 'Dictar consulta'; };
-    voice.addEventListener('click', () => {
+    async function preferLocalSpanishRecognition() {
+      // Modern Chromium can use an installed language pack and avoid the
+      // remote Web Speech service entirely.
+      if (typeof Recognition.available !== 'function') return false;
+      try {
+        let state = await Recognition.available({langs: ['es-PE'], processLocally: true});
+        if (state === 'downloadable' && typeof Recognition.install === 'function') {
+          show('Preparando reconocimiento de español en este dispositivo…');
+          if (await Recognition.install({langs: ['es-PE']})) {
+            state = await Recognition.available({langs: ['es-PE'], processLocally: true});
+          }
+        }
+        if (state === 'available') { recognition.processLocally = true; return true; }
+      } catch (_) { /* Browser exposed an incomplete experimental implementation. */ }
+      return false;
+    }
+    voice.addEventListener('click', async () => {
       if (listening) recognition.stop();
-      else { try { window.speechSynthesis?.cancel(); recognition.start(); } catch (_) { show('No se pudo iniciar el dictado.'); } }
+      else {
+        if (!window.isSecureContext) { show('El dictado requiere HTTPS o localhost seguro.'); return; }
+        if (!navigator.mediaDevices?.getUserMedia) { show('Este navegador no permite acceder al micrófono. Usa Chrome o Edge actualizado.'); return; }
+        try {
+          // Request audio within the user gesture. This makes the browser's
+          // permission state explicit before SpeechRecognition starts.
+          const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+          stream.getTracks().forEach(track => track.stop());
+          await preferLocalSpanishRecognition();
+          window.speechSynthesis?.cancel(); recognition.start();
+        } catch (error) {
+          show(error?.name === 'NotAllowedError' ? 'El micrófono está bloqueado. Autorízalo en el navegador y vuelve a intentar.' : 'No se pudo acceder al micrófono. Comprueba que esté conectado y libre.');
+        }
+      }
     });
   } else { voice.disabled = true; voice.title = 'Dictado no disponible en este navegador'; }
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
@@ -51,9 +87,15 @@
     const p = document.createElement('p'); p.textContent = text;
     article.append(label, p);
     conversation.hidden = false;
+    if (empty) empty.hidden = true;
     conversation.append(article);
     conversation.scrollTop = conversation.scrollHeight;
   }
+  document.querySelectorAll('[data-copilot-prompt]').forEach(button => button.addEventListener('click', () => {
+    input.value = button.dataset.copilotPrompt || '';
+    input.focus();
+    show('Puedes editar la consulta antes de enviarla.');
+  }));
   function clearProposal() {
     pendingProposal = null;
     if (proposalBox) proposalBox.hidden = true;
