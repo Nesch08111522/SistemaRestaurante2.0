@@ -5,12 +5,17 @@
 <section class="ws-section"><h1>SmartResto Copilot</h1>
 <p>Consulta sobre tu experiencia gastronómica y la gestión de tu negocio. El asistente no realiza cambios por sí solo.</p>
 <div id="copilot-conversation" class="ws-card" aria-live="polite" hidden></div>
+<section id="copilot-proposal" class="ws-card" hidden aria-live="polite">
+<h2>Propuesta pendiente</h2><p id="copilot-proposal-text"></p>
+<div class="ws-actions"><button id="copilot-confirm" class="ws-button primary" type="button">Confirmar cambio</button>
+<button id="copilot-cancel" class="ws-button" type="button">Descartar</button></div>
+</section>
 <form id="copilot-question" class="ws-card"><label for="copilot-message">Tu consulta</label>
 <textarea id="copilot-message" name="message" maxlength="1000" required></textarea>
 <div class="ws-actions"><button id="copilot-voice" class="ws-button" type="button" aria-pressed="false">Dictar consulta</button>
 <button id="copilot-audio-stop" class="ws-button" type="button" disabled>Detener lectura</button>
 <label><input id="copilot-read" type="checkbox"> Leer respuestas en voz alta</label></div>
-<small>El dictado depende del navegador y puede utilizar sus servicios de reconocimiento. Revisa el texto antes de enviarlo.</small>
+<small>El dictado depende del navegador y puede utilizar sus servicios de reconocimiento. Revisa el texto antes de enviarlo. Las propuestas de edición nunca se aplican sin tu confirmación.</small>
 <button class="ws-button primary" type="submit">Enviar</button>
 <p id="copilot-status" role="status"></p></form></section>
 {% endblock %}
