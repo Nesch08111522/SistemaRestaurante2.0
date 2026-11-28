@@ -80,6 +80,7 @@ def navigation():
         ('auth.favorites', 'Favoritos', 'heart', True),
         ('auth.history', 'Mi historial', 'clock', True),
         ('auth.reviews', 'Mis reseñas', 'star', True)]),
+        ('ASISTENTE', [('copilot.page', 'SmartResto Copilot', 'spark', True)]),
         ('CENTRO DE CONTROL', [
         ('owner.dashboard', 'Mi empresa', 'business', business),
         ('ar.manage', 'Catálogo y Menú 3D', 'menu', business),

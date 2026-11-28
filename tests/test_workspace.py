@@ -57,7 +57,7 @@ def test_diner_navigation_destinations_and_return_link(app, data, monkeypatch):
         home = client.get('/auth/inicio')
         nav = re.search(r'<nav class="ws-nav">(.*?)</nav>', home.text, re.S).group(1)
         destinations = re.findall(r'<a href="([^"]+)"', nav)
-        assert len(destinations) == 9
+        assert '/copilot' in destinations
         for path in destinations:
             response = client.get(path)
             assert response.status_code == 200, path
@@ -66,3 +66,16 @@ def test_diner_navigation_destinations_and_return_link(app, data, monkeypatch):
             assert 'href="/"' in header
             assert 'href="/auth/profile" aria-label="Mi perfil"' in header
         assert client.get('/').status_code == 200
+
+
+def test_copilot_requires_session_and_validates_messages(app, data, monkeypatch):
+    client = app.test_client()
+    assert client.post('/api/copilot/chat', json={'message': 'Hola'}).status_code == 401
+    sign_in(client)
+    assert client.post('/api/copilot/chat', json={'message': ''}).status_code == 400
+    assert client.post('/api/copilot/chat', json={'message': 'x' * 1001}).status_code == 400
+    monkeypatch.setattr('app.ai.client.call_json', lambda **kwargs: {'reply': 'Hola', 'simulado': True})
+    result = client.post('/api/copilot/chat', json={'message': 'Hola'})
+    assert result.status_code == 200
+    assert result.get_json()['reply'] == 'Hola'
+    assert result.get_json()['simulado'] is True

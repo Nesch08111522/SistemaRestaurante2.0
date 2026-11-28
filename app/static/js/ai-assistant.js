@@ -57,16 +57,17 @@
             try {
                 const response = await fetch(API_CHAT, {
                     method: 'POST',
-                    headers: {'Content-Type':'application/json'},
+                    headers: {'Content-Type':'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''},
                     body: JSON.stringify({contexto: text, restricciones: [], preferencias: []})
                 });
                 const data = await response.json();
+                if (!response.ok || data.success === false) throw new Error(data.error || 'No pude consultar la IA en este momento.');
                 typing.remove();
                 const razon = data?.recomendacion?.razon || 'Sin recomendaciones disponibles.';
                 addBubble('bot', razon);
             } catch (e) {
                 typing.remove();
-                addBubble('bot', 'No pude consultar la IA en este momento.');
+                addBubble('bot', e.message || 'No pude consultar la IA en este momento.');
             }
         }
         fab.addEventListener('click', () => {

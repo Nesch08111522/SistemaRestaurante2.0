@@ -44,6 +44,8 @@ def is_mock() -> bool:
 # ============================================================
 
 def _mock_response(kind: str, payload: dict) -> dict:
+    if kind == "copilot_chat":
+        return {"reply": "El asistente de IA no está configurado o no está disponible. Puedes usar directamente los módulos de tu espacio.", "simulado": True}
     if kind == "dish_from_photo":
         return {
             "nombre_sugerido": "Plato de prueba (mock)",

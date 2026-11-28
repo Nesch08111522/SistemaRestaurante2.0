@@ -3,6 +3,8 @@
 
 
 def register_blueprints(app):
+    from app.blueprints.copilot import bp as copilot_bp
+    app.register_blueprint(copilot_bp)
     from app.blueprints.public import bp as public_bp
     app.register_blueprint(public_bp)
 
