@@ -26,6 +26,10 @@
             .ai-chat-form { display:flex; gap:var(--space-sm); padding:var(--space-sm); border-top:1px solid var(--theme-border); background:var(--theme-surface); }
             .ai-chat-input { flex:1; min-width:0; padding:var(--space-sm) var(--space-md); border:1px solid var(--theme-border); border-radius:999px; outline:none; font-size:var(--text-sm); }
             .ai-chat-send { width:40px; height:40px; border:none; border-radius:50%; cursor:pointer; color:var(--theme-text); background:var(--theme-accent-bg); }
+            @media(max-width:600px) {
+                .ai-fab {right:16px;bottom:calc(82px + env(safe-area-inset-bottom));width:52px;height:52px;}
+                .ai-chat {right:16px;bottom:calc(146px + env(safe-area-inset-bottom));max-height:calc(100dvh - 170px);}
+            }
         `;
         document.head.appendChild(s);
     }
@@ -35,6 +39,8 @@
         fab.title = 'Asistente IA';
         fab.textContent = 'IA';
         fab.setAttribute('aria-label', 'Abrir asistente IA');
+        fab.setAttribute('aria-expanded', 'false');
+        document.body.classList.add('has-ai-assistant');
         const panel = el('div', 'ai-chat');
         panel.style.display = 'none';
         panel.innerHTML = `<div class="ai-chat-head"><span>Asistente SmartResto</span><button type="button" class="ai-chat-close" aria-label="Cerrar">×</button></div><div class="ai-chat-body"></div><div class="ai-chat-form"><input type="text" class="ai-chat-input" maxlength="300" placeholder="¿Qué se te antoja?"><button type="button" class="ai-chat-send" aria-label="Enviar">↑</button></div>`;
@@ -73,9 +79,11 @@
         fab.addEventListener('click', () => {
             const open = panel.style.display === 'flex';
             panel.style.display = open ? 'none' : 'flex';
-            if (!open) input.focus();
+            fab.setAttribute('aria-expanded', String(!open));
+            if (!open) { const wake = document.getElementById('sr-wake'); if (wake) wake.open = false; input.focus(); }
         });
-        panel.querySelector('.ai-chat-close').addEventListener('click', () => panel.style.display = 'none');
+        panel.querySelector('.ai-chat-close').addEventListener('click', () => { panel.style.display = 'none'; fab.setAttribute('aria-expanded', 'false'); fab.focus(); });
+        document.getElementById('sr-wake')?.addEventListener('toggle', event => { if (event.currentTarget.open) { panel.style.display = 'none'; fab.setAttribute('aria-expanded', 'false'); } });
         sendBtn.addEventListener('click', send);
         input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
         addBubble('bot', '¡Hola! Soy tu asistente de SmartResto. Cuéntame qué se te antoja.');

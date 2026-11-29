@@ -18,7 +18,7 @@
   }
   const owners = new Set();
   const recognition = Speech ? new Speech() : null;
-  const say = text => { if (status) status.textContent = text; };
+  const say = text => { if (status) status.textContent = text; if (panel.dataset) panel.dataset.state = running && eligible() ? 'listening' : 'idle'; };
   const eligible = () => preferred && authorized && !blocked && !disposed && !document.hidden && !owners.size;
   function stop() {
     clearTimeout(timer); timer = null;
@@ -57,6 +57,9 @@
       authorized = true; blocked = false; failures = 0; start();
     });
   }
+  document.getElementById('sr-wake-disable')?.addEventListener('click', () => {
+    authorized = false; stop(); say('Micrófono detenido.');
+  });
   if (!recognition) {
     if (enable) enable.disabled = true;
     say('Voz no disponible en este navegador.');
@@ -110,3 +113,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); say('Escucha pausada.'); } else resume(); });
   window.addEventListener('pagehide', () => { disposed = true; pending.clear(); owners.clear(); stop(); });
 })();
+
+document.getElementById('sr-wake')?.addEventListener('keydown', event => { if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); } });
+
+document.getElementById('sr-wake-close')?.addEventListener('click', () => { const panel = document.getElementById('sr-wake'); panel.open = false; panel.querySelector('summary')?.focus(); });
