@@ -2,14 +2,31 @@ from app.services.recommendations import rank_catalog
 from tests.test_qa_regression import app, data
 
 
+def test_public_restaurant_search_uses_full_catalog_before_filtering(app, data, monkeypatch):
+    from app.models.restaurant import RestaurantModel
+    received = {}
+    rows = [
+        {'id_restaurante': n, 'nombre': f'Restaurante {n}', 'estado_publicacion': 'published'}
+        for n in range(1, 202)
+    ]
+
+    def all_published(**kwargs):
+        received.update(kwargs)
+        return rows
+
+    monkeypatch.setattr(RestaurantModel, 'list_published', all_published)
+    response = app.test_client().get('/descubrir/api/restaurants?q=Restaurante')
+    assert response.status_code == 200
+    assert received == {'limit': None}
+    assert response.json['total'] == 201
+
+
 def test_recommend_api_accepts_legacy_widget_payload(app, data, monkeypatch):
     from app.repositories.platos import PlatosRepository
-    from app.repositories.promociones import PromocionesRepository
-    monkeypatch.setattr(PlatosRepository, 'list_publicados', lambda *_: [{
-        'id_plato': 17, 'nombre': 'Chupe de pescado', 'precio': 28,
-        'categoria': 'Sopas', 'restricciones_dieteticas': [], 'etiquetas': ['marino'],
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda **_: [{
+        'id_plato': 17, 'nombre': 'Chupe de pescado', 'precio': 28, 'id_restaurante': 1,
+        'restaurante_nombre': 'QA restaurante', 'categoria': 'Sopas', 'promocion': False,
     }])
-    monkeypatch.setattr(PromocionesRepository, 'list_by_restaurante', lambda *_, **__: [])
     monkeypatch.setattr('app.ai.client._registrar_decision', lambda **_: None)
     response = app.test_client().post('/descubrir/api/recommend', json={
         'query': 'Quiero chupe', 'restrictions': [], 'preferences': ['pescado'],

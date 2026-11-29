@@ -24,7 +24,9 @@ def api_restaurants():
     categoria = request.args.get("categoria")
     verificados = request.args.get("solo_verificados", "").lower() in ("1", "true", "yes", "on")
 
-    candidatos = RestaurantModel.list_published(limit=200)
+    # La búsqueda pública no puede quedar limitada por la fecha/orden de
+    # creación. Los filtros se aplican al catálogo completo publicado.
+    candidatos = RestaurantModel.list_published(limit=None)
 
     if q:
         q_lower = q.lower()
@@ -61,7 +63,7 @@ def api_restaurants():
 
 @bp.get("/api/map")
 def api_map():
-    candidatos = RestaurantModel.list_published(limit=500)
+    candidatos = RestaurantModel.list_published(limit=None)
     puntos = [
         {
             "id": r.get("id_restaurante"),
@@ -97,7 +99,6 @@ def api_recommend():
     from app.ai.recommender import recommend
     from app.models.search_history import SearchHistoryModel
     from app.repositories.favoritos import FavoritosRepository
-    from app.repositories.promociones import PromocionesRepository
     from app.repositories.platos import PlatosRepository
     from app.repositories.feedback_recomendaciones_usuario import FeedbackRecomendacionesUsuarioRepository
     from app.repositories.usuarios import UsuariosPreferenciasRepository, UsuariosRestriccionesRepository
@@ -153,30 +154,15 @@ def api_recommend():
         except (InvalidOperation, ValueError):
             return jsonify({"success": False, "error": "max_price es inválido."}), 400
 
-    # Catálogo simplificado de platos publicados
-    restaurantes = RestaurantModel.list_published(limit=30)
-    catalogo: list[dict] = []
-    for r in restaurantes[:10]:
-        if r.get('suspendido') or r.get('rechazado'):
-            continue
-        # ``list_publicados`` is the publication boundary.  The prior code
-        # loaded two independent menu representations and could fail on an
-        # incomplete legacy relation before returning any recommendation.
-        menu = PlatosRepository.list_publicados(r['id_restaurante'])
-        promotion = bool(PromocionesRepository.list_by_restaurante(r["id_restaurante"], vigentes=True))
-        for p in menu[:5]:
-            catalogo.append({
-                "id": p["id_plato"],
-                "tipo": "plato",
-                "nombre": p["nombre"],
-                "restaurante": r["nombre"],
-                "id_restaurante": r["id_restaurante"],
-                "precio": float(p.get("precio") or 0),
-                "restricciones": p.get("restricciones_dieteticas") or [],
-                "etiquetas": p.get("etiquetas") or [], "categoria": p.get("categoria"),
-                "calificacion": r.get("calificacion"), "latitud": r.get("latitud"),
-                "longitud": r.get("longitud"), "promocion": promotion,
-            })
+    catalogo = [{"id": p["id_plato"], "tipo": "plato", "nombre": p["nombre"],
+                 "restaurante": p["restaurante_nombre"], "id_restaurante": p["id_restaurante"],
+                 "precio": float(p.get("precio") or 0), "restricciones": [], "etiquetas": [],
+                 "categoria": p.get("categoria"), "calificacion": p.get("calificacion"),
+                 "latitud": p.get("latitud"), "longitud": p.get("longitud"),
+                 "promocion": bool(p.get("promocion"))}
+                # No truncation by creation order: discovery considers every
+                # public, published dish with stock, including for guests.
+                for p in PlatosRepository.list_recomendables()]
 
     resultado = recommend(
         id_usuario_actor=id_usuario_actor,

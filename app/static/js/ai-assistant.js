@@ -66,7 +66,12 @@
                     headers: {'Content-Type':'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''},
                     body: JSON.stringify({contexto: text, restricciones: [], preferencias: []})
                 });
-                const data = await response.json();
+                const contentType = response.headers.get('Content-Type') || '';
+                const data = contentType.includes('application/json') ? await response.json().catch(() => null) : null;
+                if (!data) {
+                    if (response.redirected || response.status === 401) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+                    throw new Error(`El servidor devolvió una respuesta no válida (${response.status}). Revisa el registro del servidor.`);
+                }
                 if (!response.ok || data.success === false) throw new Error(data.error || 'No pude consultar la IA en este momento.');
                 typing.remove();
                 const razon = data?.recomendacion?.razon || 'Sin recomendaciones disponibles.';

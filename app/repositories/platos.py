@@ -59,6 +59,34 @@ class PlatosRepository(PostgresRepository):
             return list(cur.fetchall())
 
     @classmethod
+    def list_recomendables(cls, *, limit: int | None = None) -> list[dict[str, Any]]:
+        """Published, available dishes for public recommendations.
+
+        This query deliberately starts from dishes rather than an arbitrary
+        subset of restaurants, so a recently ranked or older business cannot
+        hide another published menu from discovery.
+        """
+        with shared_transaction() as conn, conn.cursor() as cur:
+            sql = (
+                "SELECT p.*, r.nombre AS restaurante_nombre, r.calificacion, r.latitud, r.longitud, "
+                "EXISTS(SELECT 1 FROM public.promociones pr "
+                "WHERE pr.id_restaurante=r.id_restaurante AND (pr.valida_hasta IS NULL OR pr.valida_hasta>=CURRENT_DATE)) AS promocion "
+                "FROM public.platos p JOIN public.platos_menu3d m USING(id_plato) "
+                "JOIN public.restaurantes r ON r.id_restaurante=p.id_restaurante "
+                "LEFT JOIN public.web_stock_platos s USING(id_plato) "
+                "WHERE p.esta_disponible=TRUE AND m.publicado=TRUE "
+                "AND r.estado_publicacion='published' AND NOT COALESCE(r.suspendido,FALSE) "
+                "AND NOT COALESCE(r.rechazado,FALSE) AND COALESCE(s.disponibles,0)>0 "
+                "ORDER BY p.id_plato"
+            )
+            params: tuple[Any, ...] = ()
+            if limit is not None:
+                sql += " LIMIT %s"
+                params = (max(1, min(int(limit), 1000)),)
+            cur.execute(sql, params)
+            return list(cur.fetchall())
+
+    @classmethod
     def list_by_categoria_plato(
         cls, categoria: str, *, limit: int = 200
     ) -> list[dict[str, Any]]:

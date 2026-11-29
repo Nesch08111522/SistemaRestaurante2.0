@@ -92,15 +92,19 @@ class RestaurantesRepository(PostgresRepository):
             return list(cur.fetchall())
 
     @classmethod
-    def list_published(cls, *, limit: int = 100) -> list[dict[str, Any]]:
+    def list_published(cls, *, limit: int | None = 100) -> list[dict[str, Any]]:
         with shared_transaction() as conn, conn.cursor() as cur:
-            cur.execute(
+            sql = (
                 f"SELECT * FROM {cls.table} "
                 f"WHERE estado_publicacion='published' "
-                f"ORDER BY calificacion DESC NULLS LAST, id_restaurante "
-                f"LIMIT %s",
-                (int(limit),),
+                f"AND NOT COALESCE(suspendido,FALSE) AND NOT COALESCE(rechazado,FALSE) "
+                f"ORDER BY calificacion DESC NULLS LAST, id_restaurante"
             )
+            params: tuple[Any, ...] = ()
+            if limit is not None:
+                sql += " LIMIT %s"
+                params = (max(1, min(int(limit), 5000)),)
+            cur.execute(sql, params)
             return list(cur.fetchall())
 
     @classmethod

@@ -104,3 +104,19 @@ def test_copilot_business_proposal_needs_explicit_confirmation(app, data, monkey
         confirmed = client.post('/api/copilot/actions/confirm', json={'confirm': True, 'token': prepared.json['token']})
         assert confirmed.status_code == 200
         assert saved == [(9, {'promocion_texto': 'Menú de temporada'})]
+
+
+def test_copilot_admin_receives_safe_moderation_summary(app, data, monkeypatch):
+    data[0]['rol'] = 'admin'
+    pending = [{'id_restaurante': 8, 'id_empresa': 3, 'nombre': 'Pendiente QA',
+                'estado': 'pending_review', 'estado_publicacion': 'unpublished'}]
+    monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.list_pending_review', lambda: pending)
+    monkeypatch.setattr('app.repositories.empresas.EmpresasRepository.list_all', lambda **_: [
+        {'id_empresa': 1, 'estado': 'active'}, {'id_empresa': 2, 'estado': 'pending_review'}])
+    with app.test_client() as client:
+        sign_in(client)
+        response = client.post('/api/copilot/chat', json={'message': 'Resume moderación pendiente'})
+    assert response.status_code == 200
+    assert response.json['source'] == 'platform_moderation'
+    assert 'Pendiente QA' in response.json['reply']
+    assert 'incidencias' in response.json['reply']

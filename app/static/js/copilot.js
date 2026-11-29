@@ -60,7 +60,12 @@
   }
   async function jsonPost(url, payload) {
     const response = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(payload)});
-    const result = await response.json();
+    const contentType = response.headers.get('Content-Type') || '';
+    const result = contentType.includes('application/json') ? await response.json().catch(() => null) : null;
+    if (!result) {
+      if (response.redirected || response.status === 401) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+      throw new Error(`El servidor devolvió una respuesta no válida (${response.status}). Revisa el registro del servidor.`);
+    }
     if (!response.ok || result.success === false) throw new Error(result.error || 'No se pudo completar la acción.');
     return result;
   }

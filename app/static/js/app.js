@@ -141,7 +141,12 @@ class AppController {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             });
-            const result = await response.json();
+            const contentType = response.headers.get('Content-Type') || '';
+            const result = contentType.includes('application/json') ? await response.json().catch(() => null) : null;
+            if (!result) {
+                if (response.redirected || response.status === 401) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+                throw new Error(`El servidor devolvió una respuesta no válida (${response.status}). Revisa el registro del servidor.`);
+            }
             if (result.recomendacion?.items?.length) {
                 this.closeRecommendationModal();
                 alert(`¡Encontramos ${result.recomendacion.items.length} recomendaciones!`);
