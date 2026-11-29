@@ -2,12 +2,15 @@
 """Blueprint de descubrimiento (radar, mapa, 3 caminos)."""
 from __future__ import annotations
 
+import logging
+
 from flask import Blueprint, jsonify, render_template, request
 
 from app.core.auth_guard import login_required
 from app.models.restaurant import RestaurantModel
 
 bp = Blueprint("discovery", __name__, template_folder="../../templates/discovery")
+logger = logging.getLogger(__name__)
 
 
 @bp.get("/")
@@ -99,13 +102,21 @@ def api_recommend():
     from app.repositories.feedback_recomendaciones_usuario import FeedbackRecomendacionesUsuarioRepository
     from app.repositories.usuarios import UsuariosPreferenciasRepository, UsuariosRestriccionesRepository
 
-    payload = request.get_json(silent=True) or {}
-    restricciones = payload.get("restricciones") or []
-    preferencias = payload.get("preferencias") or []
+    payload = request.get_json(silent=True)
+    if payload is None:
+        payload = {}
+    if not isinstance(payload, dict):
+        return jsonify({"success": False, "error": "Envía una consulta de IA en formato JSON."}), 400
+    # Compatibility with the previous public widget; the Spanish contract is
+    # canonical, but an old browser must not turn a recommendation into a 500.
+    restricciones = payload.get("restricciones", payload.get("restrictions", [])) or []
+    preferencias = payload.get("preferencias", payload.get("preferences", [])) or []
     if (not isinstance(restricciones, list) or not isinstance(preferencias, list)
             or not all(isinstance(value, str) for value in [*restricciones, *preferencias])):
         return jsonify({"success": False, "error": "preferencias y restricciones deben ser listas de texto."}), 400
-    contexto = payload.get("contexto") or "busco algo rico cerca de mí"
+    contexto = payload.get("contexto", payload.get("query", payload.get("goal", ""))) or "busco algo rico cerca de mí"
+    if not isinstance(contexto, str):
+        return jsonify({"success": False, "error": "La consulta debe ser texto."}), 400
 
     user_id = session.get("user_id")
     id_usuario_actor = int(user_id) if user_id else 0
@@ -120,6 +131,8 @@ def api_recommend():
     else:
         search_terms, favorites, feedback = [], set(), {}
     location = payload.get("ubicacion")
+    if location is None and "lat" in payload and "lng" in payload:
+        location = {"latitud": payload["lat"], "longitud": payload["lng"]}
     origin = None
     if location is not None:
         if not isinstance(location, dict):
@@ -146,10 +159,12 @@ def api_recommend():
     for r in restaurantes[:10]:
         if r.get('suspendido') or r.get('rechazado'):
             continue
-        menu = RestaurantModel.get_full_menu(r["id_restaurante"])
-        public_ids = {row['id_plato'] for row in PlatosRepository.list_publicados(r['id_restaurante'])}
+        # ``list_publicados`` is the publication boundary.  The prior code
+        # loaded two independent menu representations and could fail on an
+        # incomplete legacy relation before returning any recommendation.
+        menu = PlatosRepository.list_publicados(r['id_restaurante'])
         promotion = bool(PromocionesRepository.list_by_restaurante(r["id_restaurante"], vigentes=True))
-        for p in [dish for dish in menu if dish.get('id_plato') in public_ids][:5]:
+        for p in menu[:5]:
             catalogo.append({
                 "id": p["id_plato"],
                 "tipo": "plato",

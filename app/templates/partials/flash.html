@@ -1,9 +1,21 @@
 {% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}
-    <div class="flash-container" role="status" aria-live="polite">
-      {% for category, message in messages %}
-        <div class="flash flash-{{ category }}">{{ message }}</div>
-      {% endfor %}
+{% if messages %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/flash-notices.css') }}">
+<div class="sr-notices" aria-label="Notificaciones">
+  {% for category, message in messages %}
+  {% set kind = category if category in ['success', 'error', 'warning', 'info'] else 'info' %}
+  {% set logout_notice = message == 'Sesión cerrada.' %}
+  <section class="sr-notice sr-notice--{{ 'success' if logout_notice else kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+    <span class="sr-notice-icon" aria-hidden="true">{% if kind == 'success' or logout_notice %}✓{% elif kind in ['error', 'warning'] %}!{% else %}i{% endif %}</span>
+    <div class="sr-notice-content">
+      <strong>{{ '¡Hasta pronto!' if logout_notice else {'success':'Todo listo', 'error':'Revisa estos datos', 'warning':'Ten en cuenta', 'info':'Información'}.get(kind) }}</strong>
+      <p>{{ message }}</p>
+      {% if logout_notice %}<small>Puedes seguir explorando restaurantes o volver a ingresar cuando quieras.</small>{% endif %}
     </div>
-  {% endif %}
+    <button type="button" class="sr-notice-close" aria-label="Cerrar notificación">×</button>
+  </section>
+  {% endfor %}
+</div>
+<script defer src="{{ url_for('static', filename='js/flash-notices.js') }}"></script>
+{% endif %}
 {% endwith %}

@@ -1,0 +1,17 @@
+{% if session.get('user_id') and (current_user or {}).get('role') == 'diner' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/copilot-voice.css') }}">
+<details id="sr-wake" class="sr-voice-launcher" data-state="idle" data-copilot-url="{{ url_for('copilot.page') }}">
+  <summary><span class="sr-voice-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></span><span id="sr-wake-caption">Ayuda por voz</span><span class="sr-voice-dot" aria-hidden="true"></span></summary>
+  <div class="sr-voice-body">
+    <button id="sr-wake-close" type="button" class="sr-voice-close" aria-label="Cerrar ayuda de voz">×</button><div class="sr-voice-heading"><span class="sr-voice-eyebrow">MODO MANOS LIBRES</span><span class="sr-voice-pill">Español</span></div>
+    <h2>¿Qué se te antoja hoy?</h2>
+    <p class="sr-voice-intro">Activa el micrófono y empieza con:</p>
+    <div class="sr-voice-example"><span aria-hidden="true">“</span><p>Hola Smart Copilot,<br><strong>recomiéndame restaurantes</strong></p></div>
+    <label class="sr-voice-preference"><span>Activar con mi voz<small>Reconoce «hola smart copilot»</small></span><input id="sr-wake-toggle" type="checkbox" role="switch"></label>
+    <div class="sr-voice-buttons"><button id="sr-wake-enable" type="button">Activar micrófono <span aria-hidden="true">↗</span></button><button id="sr-wake-disable" type="button">Detener</button></div>
+    <div class="sr-voice-feedback"><span class="sr-voice-dot" aria-hidden="true"></span><p id="sr-wake-status" role="status"></p></div>
+    <p class="sr-voice-privacy">Tú decides cuándo escuchar. El navegador pedirá permiso y puede usar su servicio de transcripción.</p>
+  </div>
+</details>
+<script defer src="{{ url_for('static', filename='js/copilot-wake.js') }}"></script>
+{% endif %}

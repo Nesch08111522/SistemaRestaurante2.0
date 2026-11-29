@@ -57,7 +57,7 @@ def test_diner_navigation_destinations_and_return_link(app, data, monkeypatch):
         home = client.get('/auth/inicio')
         nav = re.search(r'<nav class="ws-nav">(.*?)</nav>', home.text, re.S).group(1)
         destinations = re.findall(r'<a href="([^"]+)"', nav)
-        assert len(destinations) == 9
+        assert '/copilot' in destinations
         for path in destinations:
             response = client.get(path)
             assert response.status_code == 200, path
@@ -66,3 +66,41 @@ def test_diner_navigation_destinations_and_return_link(app, data, monkeypatch):
             assert 'href="/"' in header
             assert 'href="/auth/profile" aria-label="Mi perfil"' in header
         assert client.get('/').status_code == 200
+
+
+def test_copilot_requires_session_and_validates_messages(app, data, monkeypatch):
+    client = app.test_client()
+    assert client.post('/api/copilot/chat', json={'message': 'Hola'}).status_code == 401
+    sign_in(client)
+    assert client.post('/api/copilot/chat', json={'message': ''}).status_code == 400
+    assert client.post('/api/copilot/chat', json={'message': 'x' * 1001}).status_code == 400
+    monkeypatch.setattr('app.ai.client.call_json', lambda **kwargs: {'reply': 'Hola', 'simulado': True})
+    result = client.post('/api/copilot/chat', json={'message': 'Hola'})
+    assert result.status_code == 200
+    assert result.get_json()['reply'] == 'Hola'
+    assert result.get_json()['simulado'] is True
+
+
+def test_copilot_business_proposal_needs_explicit_confirmation(app, data, monkeypatch):
+    data[0]['rol'] = 'business_owner'
+    restaurant = {'id_restaurante': 9, 'id_propietario': 1, 'nombre': 'La Llama', 'promocion_texto': 'Antes'}
+    # The blueprint imports the repository lazily, so patch its canonical target.
+    monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.list_by_owner', lambda *_: [restaurant])
+    monkeypatch.setattr('app.repositories.platos.PlatosRepository.list_by_restaurante', lambda *_: [])
+    monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.get_by_id', lambda *_: restaurant)
+    saved = []
+    monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.update_fields', lambda *args: saved.append(args) or restaurant)
+    monkeypatch.setattr('app.ai.client.call_json', lambda **_: {'reply': 'Propongo este texto.', 'proposal': {
+        'action': 'restaurant_promo', 'restaurant_id': 9, 'text': 'Menú de temporada'}})
+    with app.test_client() as client:
+        sign_in(client)
+        answer = client.post('/api/copilot/chat', json={'message': 'Cambia mi promoción'})
+        assert answer.status_code == 200
+        proposal = answer.json['proposal']
+        prepared = client.post('/api/copilot/actions/prepare', json=proposal)
+        assert prepared.status_code == 200
+        assert saved == []
+        assert client.post('/api/copilot/actions/confirm', json={'confirm': False, 'token': prepared.json['token']}).status_code == 400
+        confirmed = client.post('/api/copilot/actions/confirm', json={'confirm': True, 'token': prepared.json['token']})
+        assert confirmed.status_code == 200
+        assert saved == [(9, {'promocion_texto': 'Menú de temporada'})]

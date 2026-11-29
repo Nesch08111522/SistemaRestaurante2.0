@@ -1,14 +1,49 @@
-{% extends "base.html" %}
-{% block title %}Plataforma · {{ APP_NAME }}{% endblock %}
+{% extends "workspace/base.html" %}
+{% block title %}Dashboard global{% endblock %}
+{% block section %}Administración / Dashboard global{% endblock %}
 {% block content %}
-<section class="card">
-  <h1>Panel de plataforma</h1>
-  <p><a href="{{ url_for('admin.moderations') }}">Revisar restaurantes pendientes</a></p>
-  <p>Empresas: {{ total_empresas }} · Admins: {{ total_admins }}</p>
-  <ul>
-    {% for e in empresas %}
-      <li>{{ e.nombre }} — {{ e.estado }}</li>
+<section class="ws-welcome" aria-labelledby="admin-dashboard-title">
+  <span class="ws-eyebrow">CENTRO DE CONTROL · SMARTRESTO</span>
+  <h1 id="admin-dashboard-title">Una mirada a todo<br><em>el ecosistema gastronómico.</em></h1>
+  <p>Consulta las empresas registradas y accede a la revisión de restaurantes desde un solo lugar.</p>
+  <a class="ws-button primary" href="{{ url_for('admin.moderations') }}">Revisar restaurantes pendientes <span aria-hidden="true">→</span></a>
+</section>
+
+<section class="ws-section" aria-labelledby="admin-summary-title">
+  <h2 id="admin-summary-title">RESUMEN DE LA PLATAFORMA</h2>
+  <div class="ws-grid two">
+    <article class="ws-card ws-stat">
+      <small>Empresas registradas</small>
+      <strong>{{ total_empresas }}</strong>
+      <p>Empresas consultadas · hasta 200 registros</p>
+    </article>
+    <article class="ws-card ws-stat">
+      <small>Administradores</small>
+      <strong>{{ total_admins }}</strong>
+      <p>Cuentas administradoras consultadas · hasta 200 registros</p>
+    </article>
+  </div>
+</section>
+
+<section class="ws-section" aria-labelledby="admin-businesses-title">
+  <div class="ws-pagehead">
+    <div><span class="ws-eyebrow">COMUNIDAD SMARTRESTO</span><h2 id="admin-businesses-title">Empresas registradas</h2><p>Consulta hasta diez empresas de la lista disponible.</p></div>
+    <a class="ws-button" href="{{ url_for('admin.moderations') }}">Ir a moderación <span aria-hidden="true">→</span></a>
+  </div>
+  {% if empresas %}
+  <div class="ws-grid two">
+    {% for empresa in empresas %}
+    <article class="ws-card">
+      <span class="ws-eyebrow">EMPRESA</span>
+      <h3>{{ empresa.nombre }}</h3>
+      <span class="ws-badge {% if empresa.estado == 'active' %}good{% elif empresa.estado == 'pending_review' %}warn{% endif %}">
+        {{ {'active': 'Activa', 'pending_review': 'Pendiente de revisión', 'draft': 'Borrador', 'suspended': 'Suspendida', 'archived': 'Archivada'}.get(empresa.estado, empresa.estado or 'Estado no disponible') }}
+      </span>
+    </article>
     {% endfor %}
-  </ul>
+  </div>
+  {% else %}
+  <div class="ws-card ws-empty"><h3>Aún no hay empresas registradas</h3><p>Las empresas disponibles aparecerán aquí.</p></div>
+  {% endif %}
 </section>
 {% endblock %}

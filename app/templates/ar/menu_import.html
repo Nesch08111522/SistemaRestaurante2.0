@@ -7,6 +7,11 @@
       <div class="m3d-actions"><a id="bulk-excel">Descargar Excel</a><a id="bulk-word">Descargar Word</a></div>
       <form id="bulk-document"><label>Plantilla completada<input name="archivo" type="file" accept=".xlsx,.docx" required></label><button type="submit">Leer plantilla</button></form>
     </div>
+    <div><h3>Desde voz o texto</h3><p>Dicta o escribe los platos y revisa el borrador antes de registrarlos.</p>
+      <form id="bulk-voice"><label>Descripción de los platos<textarea name="transcripcion" maxlength="4000" required></textarea></label>
+      <button id="bulk-dictate" type="button" aria-pressed="false">Dictar</button><button type="submit">Interpretar con IA</button></form>
+      <p class="m3d-note">El dictado depende del navegador. La transcripción se envía al proveedor de IA; revisa precios, ingredientes y alérgenos.</p>
+    </div>
     <div><h3>2. Desde una foto de la carta</h3><p>Sube una imagen o usa la cámara del celular. JPEG, PNG o WebP; máximo 2 MB por archivo.</p>
       <form id="bulk-photo"><input type="hidden" name="tipo" value="foto"><label>Foto de la carta<input name="archivo" type="file" accept="image/jpeg,image/png,image/webp" required></label><label>O tomar una foto<input id="bulk-camera" type="file" accept="image/*" capture="environment"></label><button type="submit">Leer foto de la carta</button></form>
       <p class="m3d-note">La foto se envía al servicio de IA para leerla. Verifica los precios y los datos extraídos antes de guardar.</p>

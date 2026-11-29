@@ -3,6 +3,20 @@ from contextlib import contextmanager
 from unittest.mock import Mock
 import pytest
 from openpyxl import load_workbook
+
+
+def test_voice_import_requires_configuration_and_preserves_missing_price(monkeypatch):
+    from app.services.menu_import import read_voice_text
+    monkeypatch.setattr('app.ai.client.is_configured', lambda: False)
+    with pytest.raises(ValueError, match='configurar'):
+        read_voice_text('Sopa casera', 1)
+    monkeypatch.setattr('app.ai.client.is_configured', lambda: True)
+    monkeypatch.setattr('app.ai.client.call_json', lambda **kwargs: {
+        'platos': [{'nombre': 'Sopa casera', 'precio': None}]
+    })
+    result = read_voice_text('Sopa casera', 1)
+    assert result[0]['nombre'] == 'Sopa casera'
+    assert result[0]['precio'] is None
 from docx import Document
 from app.services import menu_import as subject
 

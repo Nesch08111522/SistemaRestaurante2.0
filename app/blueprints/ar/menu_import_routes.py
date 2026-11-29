@@ -37,3 +37,14 @@ def menu_import_save(rid):
         raise ValueError('Revisa y confirma los platos antes de registrarlos.')
     ids=importer.save_batch(rid,body.get('platos'))
     return jsonify(success=True,ids=ids,total=len(ids)),201
+
+
+@bp.post('/api/gestion/restaurantes/<int:rid>/importar/voz')
+@login_required
+def menu_import_voice(rid):
+    _, user = service.authorize(rid, 'ai.business')
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or set(data) != {'transcripcion'}:
+        raise ValueError('Envía una transcripción válida.')
+    dishes = importer.read_voice_text(data['transcripcion'], user['id'])
+    return jsonify(success=True, platos=dishes, categorias=CategoriasPlatoRepository.list_all())
