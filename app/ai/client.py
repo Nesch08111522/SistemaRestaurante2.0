@@ -225,10 +225,11 @@ def call_json(
 
     # ---------- Llamada real ----------
     try:
+        selected_model = modelo or (_VISION_MODEL if image_url else _MODEL)
         result = _call_openrouter(
             system_prompt=system_prompt,
             user_prompt=user_prompt,
-            model=modelo,
+            model=selected_model,
             max_tokens=max_tokens,
             temperature=temperature,
             image_url=image_url,
@@ -237,7 +238,7 @@ def call_json(
         _registrar_decision(
             tipo=kind, entidad=entidad, id_entidad=id_entidad,
             id_usuario_actor=id_usuario_actor, payload_entrada=payload_entrada,
-            modelo=modelo or _MODEL, confianza=None,
+            modelo=modelo or (_VISION_MODEL if image_url else _MODEL), confianza=None,
             latencia_ms=int((time.perf_counter() - started) * 1000),
             estado="rate_limited", codigo_error="HTTP_429",
         )
@@ -246,7 +247,7 @@ def call_json(
         _registrar_decision(
             tipo=kind, entidad=entidad, id_entidad=id_entidad,
             id_usuario_actor=id_usuario_actor, payload_entrada=payload_entrada,
-            modelo=modelo or _MODEL, confianza=None,
+            modelo=modelo or (_VISION_MODEL if image_url else _MODEL), confianza=None,
             latencia_ms=int((time.perf_counter() - started) * 1000),
             estado="unavailable", codigo_error="HTTP_5XX",
         )
@@ -255,7 +256,7 @@ def call_json(
         _registrar_decision(
             tipo=kind, entidad=entidad, id_entidad=id_entidad,
             id_usuario_actor=id_usuario_actor, payload_entrada=payload_entrada,
-            modelo=modelo or _MODEL, confianza=None,
+            modelo=modelo or (_VISION_MODEL if image_url else _MODEL), confianza=None,
             latencia_ms=int((time.perf_counter() - started) * 1000),
             estado="error", codigo_error=str(error)[:48],
         )
@@ -265,7 +266,7 @@ def call_json(
         _registrar_decision(
             tipo=kind, entidad=entidad, id_entidad=id_entidad,
             id_usuario_actor=id_usuario_actor, payload_entrada=payload_entrada,
-            modelo=modelo or _MODEL, confianza=None,
+            modelo=modelo or (_VISION_MODEL if image_url else _MODEL), confianza=None,
             latencia_ms=int((time.perf_counter() - started) * 1000),
             estado="error", codigo_error=type(error).__name__[:48],
         )

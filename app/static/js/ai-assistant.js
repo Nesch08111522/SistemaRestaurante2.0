@@ -3,6 +3,13 @@
     'use strict';
     const API_CHAT = '/descubrir/api/recommend';
     const getApp = () => window.app;
+    const authorizedLocation = () => new Promise(resolve => {
+        if (!navigator.geolocation) return resolve(null);
+        navigator.geolocation.getCurrentPosition(
+            position => resolve({latitud: position.coords.latitude, longitud: position.coords.longitude}),
+            () => resolve(null), {enableHighAccuracy: false, maximumAge: 300000, timeout: 6000}
+        );
+    });
     const el = (tag, className, text) => {
         const n = document.createElement(tag);
         if (className) n.className = className;
@@ -61,10 +68,18 @@
             addBubble('user', text);
             const typing = addBubble('bot', 'Pensando…');
             try {
+                const interpreted = await fetch('/descubrir/api/ai/interpret', {
+                    method: 'POST', headers: {'Content-Type':'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''},
+                    body: JSON.stringify({query: text})
+                });
+                const interpretation = interpreted.headers.get('Content-Type')?.includes('application/json') ? await interpreted.json() : null;
+                if (!interpreted.ok || !interpretation?.success) throw new Error(interpretation?.error || 'No pude interpretar tu búsqueda.');
+                const filters = interpretation.interpretacion || {};
+                const location = filters.cerca ? await authorizedLocation() : null;
                 const response = await fetch(API_CHAT, {
                     method: 'POST',
                     headers: {'Content-Type':'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''},
-                    body: JSON.stringify({contexto: text, restricciones: [], preferencias: []})
+                    body: JSON.stringify({contexto: text, restricciones: filters.restricciones || [], preferencias: filters.preferencias || [], max_price: filters.max_price, ubicacion: location || undefined})
                 });
                 const contentType = response.headers.get('Content-Type') || '';
                 const data = contentType.includes('application/json') ? await response.json().catch(() => null) : null;

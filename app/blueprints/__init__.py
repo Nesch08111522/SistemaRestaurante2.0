@@ -14,6 +14,9 @@ def register_blueprints(app):
     from app.blueprints.discovery import bp as discovery_bp
     app.register_blueprint(discovery_bp, url_prefix="/descubrir")
 
+    from app.blueprints.smartscan import bp as smartscan_bp
+    app.register_blueprint(smartscan_bp)
+
     from app.blueprints.business import bp as business_bp
     app.register_blueprint(business_bp, url_prefix="/negocio")
 

@@ -80,6 +80,21 @@ def api_map():
     return jsonify({"total": len(puntos), "puntos": puntos}), 200
 
 
+@bp.post("/api/ai/interpret")
+def api_ai_interpret():
+    """Interpret language into bounded filters; it does not query or invent catalogue data."""
+    from flask import session
+    from app.services.natural_search import interpret
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not isinstance(payload.get("query"), str):
+        return jsonify({"success": False, "error": "Envía una consulta de texto."}), 400
+    query = payload["query"].strip()
+    if not query or len(query) > 300:
+        return jsonify({"success": False, "error": "La consulta debe tener entre 1 y 300 caracteres."}), 400
+    filters = interpret(query, id_usuario_actor=int(session.get("user_id") or 0))
+    return jsonify({"success": True, "interpretacion": filters}), 200
+
+
 # ---------- IA: recomendaciones ----------
 
 @bp.post("/api/recommend")

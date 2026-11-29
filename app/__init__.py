@@ -19,6 +19,8 @@ class SmartRestoRequest(Request):
         limit = super().max_content_length
         if self.endpoint == "ar.upload":
             return min(limit, 9 * 1024 * 1024) if limit is not None else 9 * 1024 * 1024
+        if self.endpoint == "smartscan.scan":
+            return min(limit, 8 * 1024 * 1024) if limit is not None else 8 * 1024 * 1024
         return limit
 
 

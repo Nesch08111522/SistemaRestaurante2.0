@@ -67,8 +67,10 @@
     const body = new FormData(form); body.set('photo', selected);
     busy = true; get('scanSubmit').disabled = true; status.textContent = 'Analizando…';
     try {
-      const response = await fetch(form.action || location.href, {method: 'POST', body, credentials: 'same-origin', headers: {'Accept': 'application/json'}});
-      const data = await response.json();
+      const response = await fetch(form.action || location.href, {method: 'POST', body, credentials: 'same-origin', headers: {'Accept': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''}});
+      const contentType = response.headers.get('Content-Type') || '';
+      const data = contentType.includes('application/json') ? await response.json().catch(() => null) : null;
+      if (!data) throw new Error(`El servidor devolvió una respuesta no válida (${response.status}).`);
       if (!response.ok || data.success !== true) throw new Error(data.error || 'No se completó el análisis.');
       const result = get('scanResult');
       if (data.html && result) {
