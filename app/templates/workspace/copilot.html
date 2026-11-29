@@ -3,7 +3,7 @@
 {% block section %}Asistente{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/copilot-voice.css') }}">{% endblock %}
 {% block content %}
-{% set voice_allowed = session.get('user_id') and (current_user or {}).get('role') == 'diner' %}
+{% set voice_allowed = session.get('user_id') and (current_user or {}).get('role') in ('diner', 'admin', 'business_owner', 'business_admin') %}
 <section class="copilot-shell">
 <header class="copilot-hero"><span class="copilot-orb" aria-hidden="true">✦</span><div><span class="ws-eyebrow">ASISTENTE DE IA</span><h1>SmartResto Copilot</h1>
 <p>{{ "Habla o escribe." if voice_allowed else "Escribe tu consulta." }} Recibirás orientación y siempre confirmarás cualquier cambio.</p></div><span class="ws-badge good">● Sesión privada</span></header>
@@ -25,4 +25,4 @@
 </section>
 </section>
 {% endblock %}
-{% block scripts %}{% if session.get('user_id') and (current_user or {}).get('role') == 'diner' %}<script defer src="{{ url_for('static', filename='js/copilot-voice.js') }}"></script>{% endif %}<script defer src="{{ url_for('static', filename='js/copilot.js') }}"></script>{% endblock %}
+{% block scripts %}{% if session.get('user_id') and (current_user or {}).get('role') in ('diner', 'admin', 'business_owner', 'business_admin') %}<script defer src="{{ url_for('static', filename='js/copilot-voice.js') }}"></script>{% endif %}<script defer src="{{ url_for('static', filename='js/copilot.js') }}"></script>{% endblock %}
