@@ -1,0 +1,7 @@
+{% extends "workspace/base.html" %}
+{% block title %}SmartScan · métricas{% endblock %}
+{% block section %}Administración / SmartScan{% endblock %}
+{% block content %}
+<section class="ws-welcome"><span class="ws-eyebrow">CALIDAD DEL SERVICIO</span><h1>Uso de <em>SmartScan</em></h1><p>Indicadores operativos agregados. No muestra ni conserva fotografías, textos de consultas o identidad de usuarios.</p></section>
+<section class="ws-section"><h2>RESULTADOS DEL PROVEEDOR DE VISIÓN</h2>{% if metricas %}<div class="ws-grid three">{% for item in metricas %}<article class="ws-card ws-stat"><small>{{ {'ok':'Completados','cache':'Modo simulado','unavailable':'Proveedor no disponible','rate_limited':'Límite del proveedor','error':'Con error'}.get(item.estado, item.estado) }}</small><strong>{{ item.total }}</strong><p>análisis de plato</p></article>{% endfor %}</div>{% else %}<div class="ws-card ws-empty"><h3>Aún no hay análisis registrados</h3><p>Las métricas aparecerán cuando SmartScan procese fotos.</p></div>{% endif %}</section>
+{% endblock %}

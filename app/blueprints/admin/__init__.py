@@ -42,6 +42,24 @@ def api_stats():
     }), 200
 
 
+@bp.get("/api/smartscan/insights")
+@login_required
+@role_required("admin")
+def smartscan_insights():
+    """Platform health counts for SmartScan; intentionally excludes images and prompts."""
+    from app.repositories.decisiones_ia import DecisionesIARepository
+    return jsonify({"metricas": DecisionesIARepository.summary_by_type(types=("dish_from_photo",))}), 200
+
+
+@bp.get("/smartscan")
+@login_required
+@role_required("admin")
+def smartscan_dashboard():
+    """Explainable, aggregate-only SmartScan operational view for administrators."""
+    from app.repositories.decisiones_ia import DecisionesIARepository
+    return render_template("admin/smartscan.html", metricas=DecisionesIARepository.summary_by_type(types=("dish_from_photo",)))
+
+
 @bp.get('/moderaciones')
 @workspace_errors
 @login_required

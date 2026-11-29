@@ -192,7 +192,6 @@
 }
 
 html {
-    min-width: 320px;
     min-height: 100%;
     scroll-behavior: smooth;
     scroll-padding-top: calc(var(--header-height) + 16px);
@@ -201,7 +200,7 @@ html {
 }
 
 body {
-    min-width: 320px;
+    min-width: 0;
     min-height: 100vh;
     margin: 0;
 
@@ -1859,4 +1858,24 @@ input,
 select,
 textarea {
     -webkit-tap-highlight-color: transparent;
+}
+
+/* Cross-page responsive guardrails. Component CSS keeps its own layout; these
+   rules prevent a long label, asset, dialog or action row from widening the viewport. */
+html, body { max-width:100%; overflow-x:clip; }
+img, video, canvas, svg { max-width:100%; }
+input, select, textarea, button { max-width:100%; }
+
+@media (max-width: 768px) {
+    .sr-card-header, .sr-card-footer, .sr-page-header, .sr-actions,
+    .sr-toolbar, .sr-filter-bar { align-items:stretch; flex-wrap:wrap; }
+    .sr-card-header > *, .sr-card-footer > *, .sr-page-header > *,
+    .sr-actions > *, .sr-toolbar > *, .sr-filter-bar > * { min-width:0; }
+}
+
+@media (max-width: 480px) {
+    .sr-page-content { padding-inline:16px; }
+    .sr-card-header, .sr-card-footer, .sr-page-header { gap:10px; }
+    .sr-card-header > .sr-btn, .sr-card-footer > .sr-btn,
+    .sr-actions > .sr-btn, .sr-toolbar > .sr-btn { width:100%; }
 }

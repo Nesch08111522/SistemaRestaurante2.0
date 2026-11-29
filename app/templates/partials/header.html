@@ -18,6 +18,7 @@
   'shield-halved': 'M12 2l8 4v6q0 6-8 10-8-4-8-10V6z M12 5v13',
   'sliders': 'M3 6h8m4 0h6M3 17h4m4 0h10 M11 3v6m-4 5v6',
   'circle-plus': 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M7 12h10m-5-5v10',
+  'camera': 'M4 7h3l1.5-2h7L17 7h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2 M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8',
   'user-plus': 'M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M2 20a6 6 0 0 1 12 0m2-9h7m-3.5-3.5v7'
 } -%}
 
@@ -79,6 +80,7 @@
       <a href="{{ url_for('discovery.index') }}" {% if request.endpoint == 'discovery.index' %}aria-current="page"{% endif %}>Restaurantes</a>
       <a href="{{ url_for('market.index') }}" {% if request.endpoint == 'market.index' %}aria-current="page"{% endif %}>Mercado</a>
       <a href="{{ url_for('ar.index') }}" {% if request.endpoint == 'ar.index' %}aria-current="page"{% endif %}>Menú 3D</a>
+      <a href="{{ url_for('smartscan.scan') }}" {% if request.endpoint == 'smartscan.scan' %}aria-current="page"{% endif %}>SmartScan</a>
       <a href="{{ url_for('public.business_plans') }}">Para negocios</a>
     </nav>
     {% endif %}
@@ -121,6 +123,7 @@
   {{ navlink('discovery.index','Restaurantes','store') }}
   {{ navlink('market.index','Mercado gastronómico','basket-shopping') }}
   {{ navlink('ar.index','Menú 3D','chart-line') }}
+  {{ navlink('smartscan.scan','SmartScan','camera') }}
   {{ navlink('loyalty.index','Recompensas','tags') }}
   {% if user %}
     {{ navlink('admin.dashboard' if user.role == 'admin' else 'owner.dashboard' if user.role == 'business_owner' else 'market.index','Mi espacio','user') }}
@@ -144,6 +147,7 @@
     {{ navlink('#intelligence.dashboard','Inteligencia empresarial','chart-line') }}
     {{ navlink('#trust_center.dashboard','Seguridad y confianza','shield-halved') }}
     {{ navlink('copilot.page','SmartResto Copilot','comment') }}
+    {{ navlink('smartscan.scan','SmartScan','camera') }}
     {{ navsection('Restaurantes','store',[
       ('#companies.admin_companies','Empresas y suscripciones','store'),
       ('#commercial_radar.dashboard','Radar comercial','compass'),
@@ -165,11 +169,13 @@
     {{ navlink('kitchen.index','Cocina','basket-shopping') }}
     {{ navlink('market.index','Mercado','basket-shopping') }}
     {{ navlink('loyalty.index','Recompensas','tags') }}
+    {{ navlink('smartscan.scan','SmartScan','camera') }}
     <strong class="sr-group">Mi espacio</strong>
   {% else %}
     <strong class="sr-group">Mi espacio</strong>
     {{ navlink('market.index','Mis pedidos','receipt') }}
     {{ navlink('loyalty.index','Mis puntos','tags') }}
+    {{ navlink('smartscan.scan','SmartScan','camera') }}
     {{ navlink('#auth.favorites','Favoritos','heart') }}
   {% endif %}
 

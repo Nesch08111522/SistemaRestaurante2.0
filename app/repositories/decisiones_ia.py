@@ -70,6 +70,19 @@ class DecisionesIARepository(PostgresRepository):
             return list(cur.fetchall())
 
     @classmethod
+    def summary_by_type(cls, *, types: tuple[str, ...]) -> list[dict[str, Any]]:
+        """Aggregated operational metrics only; no prompts, images or user identity."""
+        if not types:
+            return []
+        with shared_transaction() as conn, conn.cursor() as cur:
+            cur.execute(
+                f"SELECT tipo, estado, COUNT(*) AS total FROM {cls.table} "
+                "WHERE tipo = ANY(%s) GROUP BY tipo, estado ORDER BY tipo, estado",
+                (list(types),),
+            )
+            return list(cur.fetchall())
+
+    @classmethod
     def insert(
         cls,
         *,

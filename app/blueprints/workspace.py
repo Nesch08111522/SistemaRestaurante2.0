@@ -81,6 +81,7 @@ def navigation():
         ('auth.history', 'Mi historial', 'clock', True),
         ('auth.reviews', 'Mis reseñas', 'star', True)]),
         ('ASISTENTE', [('copilot.page', 'SmartResto Copilot', 'spark', True)]),
+        ('DESCUBRIR', [('smartscan.scan', 'SmartScan', 'camera', True)]),
         ('CENTRO DE CONTROL', [
         ('owner.dashboard', 'Mi empresa', 'business', business),
         ('ar.manage', 'Catálogo y Menú 3D', 'menu', business),
@@ -90,6 +91,7 @@ def navigation():
         ('owner.audit_menu', 'Auditar mi carta', 'spark', business)]),
         ('CONTROL GLOBAL', [
         ('admin.dashboard', 'Dashboard global', 'grid', role == 'admin'),
+        ('admin.smartscan_dashboard', 'SmartScan: métricas', 'camera', role == 'admin'),
         ('admin.users', 'Usuarios', 'user', role == 'admin'),
         ('admin.moderations', 'Moderación', 'shield', role == 'admin')]),
         ('MI CUENTA', [

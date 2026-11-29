@@ -1,6 +1,9 @@
 """Public SmartScan: a photo is analysed in memory, then matched to real stock."""
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from flask import Blueprint, jsonify, render_template, request, session
 
 bp = Blueprint("smartscan", __name__, template_folder="../templates")
@@ -11,6 +14,35 @@ def _image_type(data: bytes) -> str | None:
     if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
         return "image/webp"
     return next((mime for signature, mime in _MIMES.items() if data.startswith(signature)), None)
+
+
+def _origin() -> tuple[float, float] | None:
+    try:
+        lat, lng = float(request.form["latitud"]), float(request.form["longitud"])
+        return (lat, lng) if -90 <= lat <= 90 and -180 <= lng <= 180 else None
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _tokens(value: object) -> set[str]:
+    """Accent-insensitive terms used only to match records already in our catalogue."""
+    normalized = unicodedata.normalize("NFKD", str(value or "").casefold())
+    plain = "".join(char for char in normalized if not unicodedata.combining(char))
+    return {term for term in re.findall(r"[a-z0-9]{3,}", plain) if term not in {"con", "para", "del", "las", "los", "una", "por"}}
+
+
+def _match_score(name: str, row: dict) -> int:
+    """Ground photo identification in dish metadata, favouring descriptions over names."""
+    query = _tokens(name)
+    if not query:
+        return 0
+    title = _tokens(row.get("nombre"))
+    description = _tokens(row.get("descripcion"))
+    category = _tokens(row.get("categoria"))
+    tags = _tokens(" ".join(row.get("etiquetas") or []))
+    # Description carries the richer culinary information; title is still a
+    # useful exact signal. No outside image catalogue participates here.
+    return len(query & description) * 5 + len(query & title) * 4 + len(query & tags) * 3 + len(query & category) * 2
 
 
 @bp.route("/scan", methods=["GET", "POST"])
@@ -32,6 +64,28 @@ def scan():
     name = str(draft.get("nombre_sugerido") or "").strip()
     rows = PlatosRepository.list_recomendables()
     needle = name.casefold()
-    matches = [row for row in rows if needle and (needle in str(row.get("nombre", "")).casefold() or any(token in str(row.get("nombre", "")).casefold() for token in needle.split() if len(token) > 3))][:6]
-    html = render_template("smartscan/_result.html", draft=draft, matches=matches)
+    matches = []
+    for source in rows:
+        row = dict(source)
+        score = _match_score(name, row)
+        if needle and needle in str(row.get("nombre", "")).casefold():
+            score += 12
+        if score:
+            row["coincidencia_score"] = score
+            matches.append(row)
+    matches.sort(key=lambda row: (-row["coincidencia_score"], row["nombre"].casefold()))
+    origin = _origin()
+    if origin:
+        from app.services.recommendations import _distance_km
+        for row in matches:
+            row["distancia_km"] = _distance_km(origin, row)
+        matches.sort(key=lambda row: (row["distancia_km"] is None, row["distancia_km"] or 0, -row["coincidencia_score"], row["nombre"].casefold()))
+    matches = matches[:6]
+    user_id = int(session.get("user_id") or 0)
+    if user_id and name:
+        from app.models.search_history import SearchHistoryModel
+        SearchHistoryModel.register_search(user_id, termino=name[:240], consulta="SmartScan: " + name[:228])
+    role = str((session.get("user") or {}).get("role") or "")
+    owner_mode = role in {"business_owner", "business_admin", "manager"}
+    html = render_template("smartscan/_result.html", draft=draft, matches=matches, owner_mode=owner_mode)
     return jsonify(success=True, html=html, total_catalogo=len(rows), total_coincidencias=len(matches)), 200

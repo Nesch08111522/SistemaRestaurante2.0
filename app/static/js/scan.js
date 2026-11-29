@@ -64,6 +64,15 @@
     event.preventDefault();
     if (busy) return;
     if (!selected) { status.textContent = 'Selecciona una imagen legible antes de analizar.'; return; }
+    const nearby = get('scanNear')?.checked;
+    if (nearby && navigator.geolocation) {
+      status.textContent = 'Solicitando ubicación para ordenar resultados…';
+      const location = await new Promise(resolve => navigator.geolocation.getCurrentPosition(
+        value => resolve(value.coords), () => resolve(null), {maximumAge: 300000, timeout: 6000}
+      ));
+      if (location) { get('scanLat').value = location.latitude; get('scanLng').value = location.longitude; }
+      else status.textContent = 'No se autorizó la ubicación; mostraremos coincidencias sin distancia.';
+    }
     const body = new FormData(form); body.set('photo', selected);
     busy = true; get('scanSubmit').disabled = true; status.textContent = 'Analizando…';
     try {

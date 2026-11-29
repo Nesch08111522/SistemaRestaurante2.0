@@ -14,6 +14,11 @@
 .ws-return{white-space:nowrap;font-size:12px;min-height:40px;flex-shrink:0}.ws-avatar{flex-shrink:0}
 @media(max-width:760px){.ws-topbar{flex-wrap:wrap;gap:10px}.ws-top-left{flex:1 1 auto}.ws-top-actions{margin-left:auto;gap:8px}.ws-return{padding:9px 11px}}
 
+/* Last-line mobile safeguards shared by every private role and workspace page. */
+.workspace img,.workspace video,.workspace canvas,.workspace svg{max-width:100%}.workspace input,.workspace select,.workspace textarea{max-width:100%;min-width:0}.workspace .ws-content{overflow-x:clip}
+@media(max-width:560px){.ws-top-actions{width:100%;justify-content:space-between}.ws-theme-toggle [data-theme-label]{display:none}.ws-return{flex:1}.ws-pagehead .ws-button,.ws-actions .ws-button{min-height:44px}.ws-toolbar .ws-field{flex-basis:100%}.ws-dialog{width:calc(100vw - 20px);padding:18px}.ws-table-wrap{-webkit-overflow-scrolling:touch}}
+@media(max-width:360px){.ws-return{font-size:11px}.ws-top-title{font-size:12px}.ws-content{padding-inline:10px}}
+
 .ws-order-steps{display:flex;flex-wrap:wrap;gap:12px 24px;list-style:none;padding:16px 0;margin:0 0 24px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}.ws-order-steps li{display:flex;align-items:center;gap:8px}.ws-order-steps li[aria-current]{color:var(--teal);font-weight:700}.ws-order-steps span{display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--line);border-radius:50%}.ws-order-steps li[aria-current] span{background:rgba(86,214,192,.12);border-color:var(--teal)}.ws-business-choice{display:flex;flex-direction:column;gap:12px}.ws-business-choice h2,.ws-business-choice p{margin:0}.ws-business-choice .ws-button{margin-top:auto;align-self:flex-start}
 
 /* SmartResto Copilot */
