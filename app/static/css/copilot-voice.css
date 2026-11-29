@@ -13,5 +13,6 @@
 @media(max-width:600px){.sr-voice-launcher,.sr-voice-launcher[open]{right:16px;bottom:calc(82px + env(safe-area-inset-bottom))}.sr-voice-launcher .sr-voice-body{max-height:calc(100dvh - 200px);width:320px}.sr-voice-launcher summary{font-size:11px;min-height:44px}}
 
 /* The original text assistant and voice launcher coexist without overlap. */
-body.has-ai-assistant .sr-voice-launcher{right:94px;bottom:max(26px,env(safe-area-inset-bottom))}
-@media(max-width:600px){body.has-ai-assistant .sr-voice-launcher{right:80px;bottom:calc(86px + env(safe-area-inset-bottom))}body.has-ai-assistant .sr-voice-launcher .sr-voice-body{right:-64px}}
+body.has-ai-assistant .sr-voice-launcher{right:20px;bottom:90px}
+body.has-ai-assistant .sr-voice-launcher .sr-voice-body{max-height:calc(100dvh - 164px)}
+@media(max-width:600px){body.has-ai-assistant .sr-voice-launcher{right:16px;bottom:calc(146px + env(safe-area-inset-bottom))}body.has-ai-assistant .sr-voice-launcher .sr-voice-body{right:0;max-height:calc(100dvh - 220px - env(safe-area-inset-bottom))}}
