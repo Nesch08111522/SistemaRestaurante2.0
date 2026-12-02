@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="640" viewBox="0 0 760 640">
+  <g fill="none" stroke="#438e6d" stroke-opacity=".48" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="translate(40 42) rotate(-12 35 30)">
+      <path d="M9 23h54v27q0 12-12 12H21Q9 62 9 50ZM5 23h62M23 17q13-12 26 0M33 10V7h8v3M9 32H2v13h7m54-13h7v13h-7M24 0q-5-6 0-12m14 9q-5-6 0-12m14 15q-5-6 0-12"/>
+    </g>
+    <g transform="translate(298 64) rotate(23)">
+      <ellipse cx="12" cy="14" rx="10" ry="15"/><path d="M12 29v43q4 6 7 0l-3-44M49 0v22q-9 9-16 0V0m8 0v24m0 6v42"/>
+    </g>
+    <g transform="translate(565 30) rotate(10 30 30)">
+      <circle cx="34" cy="34" r="29"/><circle cx="34" cy="34" r="21"/><path d="M-7 8v19m-7-19v15q0 7 7 7v31M-1 8v15m77-15v53m0-53q14 19 0 29"/>
+    </g>
+    <g transform="translate(170 260) rotate(-15)">
+      <path d="M0 27q3-23 29-23t29 23M-5 30h68M25 4V0h8v4M5 38h48"/>
+    </g>
+    <g transform="translate(452 244) rotate(14)">
+      <path d="M5 25h38v23q-19 19-38 0ZM43 29h6q17 11-6 17M0 61h52M14 14q-7-7 0-14m13 14q-7-7 0-14"/>
+    </g>
+    <g transform="translate(669 284) rotate(-18)">
+      <path d="M0 0q-14 22 4 27l22 43q6 4 8-3L12 23Q25 9 0 0ZM49 2l-7 20 15 7 7-20M47 23 29 71"/>
+    </g>
+    <g transform="translate(51 459) rotate(12)">
+      <path d="M10 34C-13 27 0 2 16 9 20-8 45-8 49 9 69 1 77 29 55 34v24H10ZM10 45h45M24 34v9m16-9v9"/>
+    </g>
+    <g transform="translate(326 450) rotate(-10)">
+      <ellipse cx="25" cy="25" rx="26" ry="21"/><path d="m47 36 40 22q7 9-3 10L43 43M9 23q5-12 18-11"/>
+    </g>
+    <g transform="translate(581 485) rotate(14)">
+      <path d="M0 12h60q-5 35-30 35T0 12ZM7 51h46M20 2q-7-8 0-16m13 16q-7-8 0-16m13 16q-7-8 0-16"/>
+    </g>
+    <path d="m140 170 3-6 3 6 6 3-6 3-3 6-3-6-6-3Zm388 217 3-6 3 6 6 3-6 3-3 6-3-6-6-3ZM690 150q-9-11-13-2-3 7 13 16 16-9 13-16-4-9-13 2ZM232 565q-9-11-13-2-3 7 13 16 16-9 13-16-4-9-13 2"/>
+  </g>
+  <g fill="#438e6d" fill-opacity=".54" font-family="Georgia, serif" font-size="17" font-style="italic" text-anchor="middle">
+    <text transform="translate(443 171) rotate(-7)">Buen provecho</text>
+    <text transform="translate(114 392) rotate(6)">Hecho con cariño</text>
+    <text transform="translate(613 603) rotate(-6)">Sabor de aquí</text>
+  </g>
+</svg>

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">
   {% block head %}{% endblock %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/visual-accessibility.css', v='20261201-scrollbar') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/kitchen-background.css', v='20261201-continuous2') }}">
 </head>
 {% set user = current_user or {} %}
 <body class="workspace workspace-{{ user.get('role','guest') }}">
