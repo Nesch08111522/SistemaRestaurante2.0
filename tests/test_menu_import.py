@@ -17,6 +17,19 @@ def test_voice_import_requires_configuration_and_preserves_missing_price(monkeyp
     result = read_voice_text('Sopa casera', 1)
     assert result[0]['nombre'] == 'Sopa casera'
     assert result[0]['precio'] is None
+
+
+def test_voice_import_accepts_unknown_optional_fields(monkeypatch):
+    from app.services.menu_import import read_voice_text
+    monkeypatch.setattr('app.ai.client.is_configured', lambda: True)
+    monkeypatch.setattr('app.ai.client.call_json', lambda **_: {'platos': [{
+        'nombre': 'Arroz con pollo', 'precio': 25, 'categoria': None, 'descripcion': None,
+        'ingredientes': None, 'alergenos': None, 'restricciones_dieteticas': None, 'etiquetas': None,
+    }]})
+    row = read_voice_text('Arroz con pollo a 25 soles', 1)[0]
+    assert row['nombre'] == 'Arroz con pollo'
+    assert row['precio'] == '25'
+    assert row['ingredientes'] == [] and row['alergenos'] == []
 from docx import Document
 from app.services import menu_import as subject
 

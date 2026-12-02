@@ -79,7 +79,7 @@
                 const response = await fetch(API_CHAT, {
                     method: 'POST',
                     headers: {'Content-Type':'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''},
-                    body: JSON.stringify({contexto: text, restricciones: filters.restricciones || [], preferencias: filters.preferencias || [], max_price: filters.max_price, ubicacion: location || undefined})
+                    body: JSON.stringify({contexto: text, restricciones: filters.restricciones || [], alergenos: filters.alergenos || [], preferencias: filters.preferencias || [], max_price: filters.max_price, delivery: filters.delivery === true, abierto_ahora: filters.abierto_ahora === true, ubicacion: location || undefined})
                 });
                 const contentType = response.headers.get('Content-Type') || '';
                 const data = contentType.includes('application/json') ? await response.json().catch(() => null) : null;

@@ -64,8 +64,22 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
         "ligero": {"ligero", "ligera", "liviano", "liviana"},
         "bebida": {"bebida", "bebidas", "jugo", "jugos", "refresco", "gaseosa", "limonada", "chicha", "agua"},
         "mariscos": {"marino", "marina", "marinos", "marinas", "mariscos", "marisco", "pescado", "ceviche", "ceviches", "conchas", "camaron", "camarones", "pulpo", "calamar"},
+        "criollo": {"criollo", "criolla", "criollos", "criollas"},
+        "pollo": {"pollo", "gallina"},
+        "pizza": {"pizza", "pizzas"},
+        "sushi": {"sushi", "maki", "makis"},
+        "chifa": {"chifa", "chaufa", "wantan", "taypa"},
     }
     requested_concepts = {key for key, aliases in concepts.items() if key in preference_tokens or context_words & aliases or (key == "bebida" and "bebeida" in context_words)}
+    generic_words = {'quiero', 'busco', 'buscar', 'recomienda', 'recomendar', 'dame', 'algo', 'comida', 'comidas', 'plato', 'platos', 'restaurante', 'restaurantes', 'para', 'con', 'una', 'unos', 'unas', 'por', 'que', 'sea', 'tengo', 'presupuesto', 'soles', 'sol', 'precio', 'menos', 'hasta', 'limite', 'maximo', 'barato', 'barata', 'baratos', 'baratas', 'economico', 'economica', 'caro', 'cerca', 'rico', 'rica', 'favor', 'ahora', 'hoy', 'gusta', 'gustaria'}
+    generic_words.update({'abierto', 'abierta', 'abiertos', 'abiertas', 'delivery', 'domicilio', 'entrega', 'casa', 'momento', 'este', 'tan', 'mas', 'sin', 'gluten', 'lactosa', 'vegano', 'vegana', 'vegetariano', 'vegetariana', 'comer', 'pedir', 'cuesta', 'cuesten', 'ofrecen', 'tengan', 'tiene', 'tienen', 'alguna', 'algun', 'recomiendame', 'platillo', 'platillos'})
+    specific_words = {word for word in context_words if word not in generic_words and not word.isdigit()}
+    from app.services.copilot_context import interpret_filters
+    allergen_terms = interpret_filters([context]).allergens
+    if allergen_terms:
+        specific_words -= allergen_terms | {'soy', 'alergia', 'alergico', 'alergica', 'alergias', 'puedo', 'proteina', 'proteinas'}
+    if requested_concepts:
+        specific_words -= set().union(*(concepts[key] for key in requested_concepts))
     feedback = feedback_by_dish or {}
     ranked: list[dict[str, Any]] = []
     for item in catalog:
@@ -106,10 +120,15 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
             reasons.append("Coincide con tus búsquedas anteriores: " + ", ".join(sorted(history_matches)[:3]))
         item_words = _words(" ".join(str(item.get(key) or "") for key in ("nombre", "categoria", "descripcion")))
         item_words |= _words(" ".join(str(tag) for tag in (item.get("etiquetas") or [])))
+        dish_name = _token(item.get('nombre'))
+        if any(term in dish_name for term in ('huancaina', 'lomo saltado', 'aji de gallina', 'arroz con pollo', 'seco de cabrito', 'tacu tacu', 'causa limena')):
+            item_words.add('criollo')
         # A side salad or a fresh ingredient does not make the main dish light.
-        if "ligero" in requested_concepts and "ensalada" in _words(item.get("nombre")) and not ({"pollo", "frita", "frito"} & _words(item.get("nombre"))):
+        if "ligero" in requested_concepts and "ensalada" in _words(item.get("nombre")) and not ({"frita", "frito", "broaster"} & _words(item.get("nombre"))):
             item_words.add("ligero")
         if requested_concepts and not all(item_words & concepts[key] for key in requested_concepts):
+            continue
+        if specific_words and not all(any(query_word == item_word or (len(query_word) >= 5 and query_word[:5] == item_word[:5]) for item_word in item_words) for query_word in specific_words):
             continue
         context_matches = {query_word for query_word in context_words if any(query_word == item_word or query_word[:5] == item_word[:5] for item_word in item_words)}
         if context_matches:
@@ -124,5 +143,9 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
             if distance <= 10:
                 reasons.append(f"A {distance:.1f} km de tu ubicación")
         ranked.append({**item, "distancia_km": distance, "puntaje_determinista": float(min(score, Decimal("100"))), "razones_deterministas": reasons})
-    ranked.sort(key=lambda row: (-row["puntaje_determinista"], str(row.get("nombre", "")).casefold(), row["id"]))
+    cheap_requested = bool(context_words & {'barato', 'barata', 'baratos', 'baratas', 'economico', 'economica', 'economicos', 'economicas'})
+    if cheap_requested:
+        ranked.sort(key=lambda row: (_number(row.get('precio'), Decimal('Infinity')), -row['puntaje_determinista'], str(row.get('nombre', '')).casefold(), row['id']))
+    else:
+        ranked.sort(key=lambda row: (-row["puntaje_determinista"], str(row.get("nombre", "")).casefold(), row["id"]))
     return ranked[:max(1, min(limit, 30))]

@@ -48,6 +48,17 @@ def ensure_started(app):
 
 
 def register(app):
+    import click
+
+    @app.cli.command('anchor-worker')
+    @click.option('--interval', default=20, type=click.IntRange(10, 3600), show_default=True)
+    def anchor_worker(interval):
+        """Run the review anchor worker as a supervised, independent process."""
+        if os.getenv('ANCHOR_MODE', 'off').strip().lower() != 'onchain':
+            raise click.ClickException('Configura ANCHOR_MODE=onchain para iniciar el trabajador.')
+        click.echo('Trabajador de anclas iniciado; supervisa este proceso y la cola de pendientes.')
+        _run(app, interval)
+
     @app.before_request
     def start_review_anchor_worker():
         ensure_started(app)

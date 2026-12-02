@@ -52,21 +52,42 @@ def _clean_terms(value: object, *, allowed: set[str] | None = None) -> list[str]
     return seen[:6]
 
 
-def interpret(query: str, *, id_usuario_actor: int = 0) -> dict[str, Any]:
-    """Return sanitized filters, using deterministic extraction as a safe fallback."""
+def extract_deterministic(query: str) -> dict[str, Any]:
+    """Extract the catalogue-safe part of a food request without an AI provider.
+
+    This is deliberately shared by the public recommender, Mercado and
+    Copilot.  It gives every surface the same meaning for an explicit budget,
+    dietary wording and service request even when the provider is unavailable.
+    """
     normalized = _text(query)
     preferences = [name for name, aliases in _PREFERENCE_ALIASES.items() if any(re.search(r'\b' + re.escape(alias) + r'\b', normalized) for alias in aliases)]
     restrictions = [item for item in _RESTRICTIONS if item in normalized]
-    match = re.search(r"(?:menos de|hasta|por debajo de|máximo|maximo|limite|límite)\s*(?:de\s*)?(?:s/?\.?\s*)?(\d{1,5}(?:[.,]\d{1,2})?)", normalized)
-    max_price = _price(match.group(1).replace(",", ".")) if match else None
+    match = re.search(r"(?:menos de|hasta|por debajo de|maximo|limite|presupuesto|tengo)\s*(?:de\s*)?(?:s/?\.?\s*)?(\d{1,5}(?:[.,]\d{1,2})?)|\bcon\s+(?:s/\.?\s*)?(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:soles?\b|s/)", normalized)
+    max_price = _price((match.group(1) or match.group(2)).replace(",", ".")) if match else None
     near = bool(re.search(r"\b(cerca|cercano|proximo|próximo|alrededor)\b", normalized))
+    from app.services.copilot_context import interpret_filters
+    shared_filters = interpret_filters([query])
+    return {"preferencias": preferences, "restricciones": restrictions,
+            "max_price": max_price, "cerca": near,
+            "alergenos": sorted(shared_filters.allergens),
+            "delivery": shared_filters.delivery,
+            "abierto_ahora": shared_filters.open_now}
+
+
+def interpret(query: str, *, id_usuario_actor: int = 0) -> dict[str, Any]:
+    """Return sanitized filters, using deterministic extraction as a safe fallback."""
+    deterministic = extract_deterministic(query)
     model = call_json(kind="natural_search_interpret", system_prompt=SYSTEM, user_prompt=query[:300],
                       entidad="busqueda", id_usuario_actor=id_usuario_actor, max_tokens=240,
                       temperature=0.0, mock_payload={})
     model_preferences = _clean_terms(model.get("preferencias"))
     # The model may refine terms, but explicit deterministic signals win on budget/location.
-    preferences = list(dict.fromkeys([*preferences, *model_preferences]))[:6]
-    restrictions = list(dict.fromkeys([*restrictions, *_clean_terms(model.get("restricciones"), allowed=_RESTRICTIONS)]))
+    preferences = list(dict.fromkeys([*deterministic["preferencias"], *model_preferences]))[:6]
+    restrictions = list(dict.fromkeys([*deterministic["restricciones"], *_clean_terms(model.get("restricciones"), allowed=_RESTRICTIONS)]))
     return {"preferencias": preferences, "restricciones": restrictions,
-            "max_price": max_price if max_price is not None else _price(model.get("max_price")),
-            "cerca": near or bool(model.get("cerca")), "confianza": model.get("confianza", 0.6)}
+            "max_price": deterministic["max_price"] if deterministic["max_price"] is not None else _price(model.get("max_price")),
+            "cerca": deterministic["cerca"] or model.get("cerca") is True,
+            "alergenos": deterministic["alergenos"],
+            "delivery": deterministic["delivery"],
+            "abierto_ahora": deterministic["abierto_ahora"],
+            "confianza": model.get("confianza", 0.6)}

@@ -2,7 +2,11 @@ from tests.test_qa_regression import app, data
 
 
 def _jpeg() -> bytes:
-    return b"\xff\xd8\xff" + b"scan-test"
+    from io import BytesIO
+    from PIL import Image
+    out = BytesIO()
+    Image.new('RGB', (4, 4), 'red').save(out, format='JPEG')
+    return out.getvalue()
 
 
 def test_smartscan_page_is_public(app, data):
@@ -110,8 +114,33 @@ def test_smartscan_provider_degradation_keeps_catalogue_grounded(app, data, monk
     monkeypatch.setattr("app.ai.vision.analyze_dish_photo", lambda **_: {"nombre_sugerido": "", "degradado": "unavailable"})
     monkeypatch.setattr(PlatosRepository, "list_recomendables", lambda: [{"id_plato": 8, "nombre": "Real", "restaurante_nombre": "Real", "precio": 20}])
     response = app.test_client().post("/scan", data={"photo": (BytesIO(_jpeg()), "dish.jpg")})
-    assert response.status_code == 200
-    assert response.json["total_coincidencias"] == 0
+    assert response.status_code == 503
+    assert response.json["success"] is False
+
+
+def test_smartscan_rejects_fake_riff_and_simulated_provider(app, data, monkeypatch):
+    from io import BytesIO
+    client = app.test_client()
+    assert client.post('/scan', data={'photo': (BytesIO(b'RIFF1234WAVEfake'), 'fake.webp')}).status_code == 400
+    monkeypatch.setattr('app.ai.vision.analyze_dish_photo', lambda **_: {'nombre_sugerido': 'Plato de prueba', 'simulado': True})
+    response = client.post('/scan', data={'photo': (BytesIO(_jpeg()), 'dish.jpg')})
+    assert response.status_code == 503
+    assert not response.json['success']
+
+
+def test_interpret_budget_without_provider(monkeypatch):
+    from app.services.natural_search import interpret
+    monkeypatch.setattr('app.services.natural_search.call_json', lambda **_: {})
+    assert interpret('algo ligero con 30 soles')['max_price'] == 30
+    assert interpret('tengo 30 soles')['max_price'] == 30
+    assert interpret('comida criolla abierta ahora con delivery')['delivery'] is True
+    assert interpret('comida criolla abierta ahora con delivery')['abierto_ahora'] is True
+
+
+def test_interpret_allergy_without_provider(monkeypatch):
+    from app.services.natural_search import interpret
+    monkeypatch.setattr('app.services.natural_search.call_json', lambda **_: {})
+    assert interpret('tengo alergia al maní')['alergenos'] == ['mani']
 
 
 def test_natural_interpretation_extracts_budget_and_near(app, data, monkeypatch):

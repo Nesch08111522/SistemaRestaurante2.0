@@ -14,9 +14,15 @@ REASONS = {'amenaza': 'Amenazas o acoso', 'datos_personales': 'Datos personales'
 @login_required
 @role_required('admin')
 def review_tracking():
+    import os
+    mode = os.getenv('ANCHOR_MODE', 'off').strip().lower()
+    automatic = os.getenv('ANCHOR_AUTO_ENABLED', 'true').strip().lower() in {'1', 'true', 'yes', 'on'}
+    worker_message = ('Modo blockchain configurado. El procesamiento web automático está habilitado; el estado no verifica que el trabajador esté activo.' if mode == 'onchain' and automatic else
+                      'Modo blockchain configurado; el procesamiento web automático está desactivado. Se requiere un trabajador externo supervisado.' if mode == 'onchain' else
+                      'El envío automático a blockchain no está configurado. Las huellas pendientes aún no están confirmadas en la red.')
     if not ReviewTracking.available():
-        return render_template('admin/review_tracking.html', available=False, reviews=[])
-    return render_template('admin/review_tracking.html', available=True, reviews=ReviewTracking.list_admin())
+        return render_template('admin/review_tracking.html', available=False, reviews=[], worker_message=worker_message)
+    return render_template('admin/review_tracking.html', available=True, reviews=ReviewTracking.list_admin(), worker_message=worker_message)
 
 
 @bp.get('/resenas/<int:review_id>')

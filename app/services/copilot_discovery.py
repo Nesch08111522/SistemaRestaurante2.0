@@ -89,7 +89,14 @@ def recommend_restaurants(message, history, origin=None):
         for word, stem in cuisines.items():
             if word in query:
                 cuisine = stem
-        price = _budget(query)
+        # Use the same deterministic extractor as Inicio and Mercado.  This
+        # path is provider-free, so a failing OpenRouter call cannot make
+        # Copilot interpret a stated amount differently.
+        from app.services.natural_search import extract_deterministic
+        raw_price = extract_deterministic(query).get('max_price')
+        # Keep the stable public representation ("30", not "30.0") while
+        # accepting fractional prices from the shared extractor.
+        price = money(int(raw_price) if isinstance(raw_price, float) and raw_price.is_integer() else raw_price)
         if price is not None:
             ceiling = price
     if forget_budget:
@@ -154,7 +161,7 @@ def recommend_restaurants(message, history, origin=None):
         if wants_light:
             words = set(re.findall(r'[a-z]+', normalized(' '.join(str(dish.get(k) or '') for k in ('nombre', 'descripcion', 'categoria')) + ' ' + ' '.join(dish.get('etiquetas') or []))))
             title = set(re.findall(r'[a-z]+', normalized(dish.get('nombre'))))
-            if not (words & {'ligero', 'ligera', 'liviano', 'liviana'} or ('ensalada' in title and not title & {'pollo', 'frito', 'frita'})):
+            if not (words & {'ligero', 'ligera', 'liviano', 'liviana'} or ('ensalada' in title and not title & {'frito', 'frita', 'broaster'})):
                 continue
         restaurant = next((row for row in rows if row.get('id_restaurante') == dish.get('id_restaurante')), None)
         if not restaurant or not service_matches(restaurant, filters):

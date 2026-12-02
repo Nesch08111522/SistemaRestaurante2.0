@@ -58,8 +58,9 @@ class AppController {
         this.elements.loadMoreBtn?.addEventListener('click', () => this.loadMoreRestaurants());
         this.elements.recommendationBtn?.addEventListener('click', (e) => {
             e.preventDefault();
-            window.search?.controller?.abort();
+            window.search?.cancelPending();
             this.getRecommendations(document.getElementById('forest-query')?.value, document.getElementById('resultsGrid'));
+            document.getElementById('explorar')?.scrollIntoView({behavior:'smooth', block:'start'});
         });
         document.querySelector('.close-modal')?.addEventListener('click', () => this.closeRecommendationModal());
         this.elements.recommendationForm?.addEventListener('submit', (e) => {
@@ -129,22 +130,32 @@ class AppController {
         if (!query) { if (resultBox) resultBox.textContent = 'Escribe qué deseas buscar.'; return; }
         if (resultBox) resultBox.textContent = 'Buscando en el catálogo actual…';
         try {
+            const headers = { 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '' };
             const interpreted = await fetch('/descubrir/api/ai/interpret', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({query})
+                method: 'POST', headers, body: JSON.stringify({query})
             });
             const interpretation = interpreted.headers.get('Content-Type')?.includes('application/json') ? await interpreted.json() : null;
             if (!interpreted.ok || !interpretation?.success) throw new Error(interpretation?.error || 'No se pudo interpretar tu búsqueda.');
             const filters = interpretation.interpretacion || {};
             let restaurantMatches = [];
             if (resultBox === this.elements.resultsGrid) {
-                const matchesResponse = await fetch('/descubrir/api/restaurants?' + new URLSearchParams({q: query}));
+                const params = new URLSearchParams({q: query});
+                const formData = new FormData(this.elements.searchForm);
+                ['min_price','max_price','plato_categoria','tipo_comida','dieta','alergeno','alergeno_modo'].forEach(key => { const value=formData.get(key); if(value && (key !== 'alergeno' || formData.get('alergeno_modo'))) params.set(key,value); });
+                const matchesResponse = await fetch('/descubrir/api/restaurants?' + params);
                 if (matchesResponse.ok) restaurantMatches = (await matchesResponse.json()).restaurantes || [];
             }
-            const data = {contexto: query, preferencias: filters.preferencias || [], restricciones: filters.restricciones || [], max_price: filters.max_price};
+            const data = {contexto: query, preferencias: filters.preferencias || [], restricciones: filters.restricciones || [], alergenos: filters.alergenos || [], max_price: filters.max_price, delivery: filters.delivery === true, abierto_ahora: filters.abierto_ahora === true};
+            if (resultBox === this.elements.resultsGrid && this.elements.searchForm) {
+                const formData = new FormData(this.elements.searchForm), selected = {};
+                ['min_price','max_price','plato_categoria','tipo_comida','dieta','alergeno','alergeno_modo'].forEach(key => { const value=formData.get(key); if(value && (key !== 'alergeno' || formData.get('alergeno_modo'))) selected[key]=value; });
+                data.filters = selected;
+                if(selected.dieta && selected.dieta !== 'sin lactosa orientativa') data.restricciones = [...new Set([...data.restricciones, selected.dieta])];
+            }
             if (filters.cerca && this.state.userLocation) data.ubicacion = {latitud: this.state.userLocation.lat, longitud: this.state.userLocation.lng};
             const response = await fetch('/descubrir/api/recommend', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers,
                 body: JSON.stringify(data)
             });
             const contentType = response.headers.get('Content-Type') || '';
@@ -153,12 +164,22 @@ class AppController {
                 if (response.redirected || response.status === 401) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
                 throw new Error(`El servidor devolvió una respuesta no válida (${response.status}). Revisa el registro del servidor.`);
             }
+            if (!response.ok || !result.success) throw new Error(result.error || 'No se pudieron obtener recomendaciones.');
             const items = result.recomendacion?.items || [];
+            if (data.restricciones.length || data.alergenos.length || data.max_price != null || data.delivery || data.abierto_ahora) {
+                const allowed = new Set((result.recomendacion?.candidatos || []).map(item => item.id_restaurante));
+                restaurantMatches = restaurantMatches.filter(restaurant => allowed.has(restaurant.id_restaurante));
+            }
             if (!items.length && !restaurantMatches.length) { if (resultBox) resultBox.textContent = result.recomendacion?.razon || 'No encontramos coincidencias disponibles.'; return; }
             if (resultBox) {
                 const escape = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
                 const candidates = result.recomendacion?.candidatos || [];
                 resultBox.innerHTML = restaurantMatches.map(r => this.renderRestaurantCard(window.ForestProcessor?.restaurant(r) || r)).join('') + `<div class="recommended-dishes">${items.map(item => { const dish = candidates.find(c => c.id === item.id) || {}; const photo = /^\/ar\/recursos\/\d+\/foto$/.test(dish.foto_url || '') ? `<img src="${escape(dish.foto_url)}" alt="${escape(item.nombre)}" loading="lazy" onerror="this.hidden=true">` : ''; const order = Number.isInteger(dish.id_restaurante) && Number.isInteger(dish.id) ? `/mercado/nuevo?restaurante_id=${dish.id_restaurante}&amp;plato_id=${dish.id}` : '/mercado/'; return `<article class="recommended-dish">${photo}<div><h3>${escape(item.nombre)}</h3><p>${escape(item.restaurante)}</p><strong>S/ ${escape(dish.precio)}</strong><p><a href="${order}">Pedir este plato</a> · <a href="/mercado/">Ir al mercado</a></p></div></article>`; }).join('')}</div>`;
+                if (data.alergenos.length || data.restricciones.some(item => item.startsWith('sin '))) {
+                    const warning = document.createElement('p');
+                    warning.textContent = 'Información declarada por el negocio: confirma ingredientes y contaminación cruzada antes de pedir.';
+                    resultBox.append(warning);
+                }
             }
         } catch (error) {
             console.error('Error en recomendación:', error);

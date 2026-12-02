@@ -54,7 +54,12 @@ def template(fmt):
 def normalize(row, allow_missing_price=False):
     if not isinstance(row,dict): raise ValueError('La fila del plato no es válida.')
     data = {key:row.get(key,'') for key in FIELDS}
+    # Models commonly return JSON null for unknown optional fields. Preserve
+    # that uncertainty as an empty reviewable value instead of rejecting it.
+    for key in ('categoria', 'descripcion'):
+        if data[key] is None: data[key] = ''
     for key in LISTS:
+        if data[key] is None: data[key] = []
         if isinstance(data[key],str): data[key]=[s.strip() for s in data[key].split(';') if s.strip()]
     missing = data['precio'] is None or str(data['precio']).strip()==''
     if missing and allow_missing_price: data['precio']=0

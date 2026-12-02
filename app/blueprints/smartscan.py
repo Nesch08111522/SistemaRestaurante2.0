@@ -3,17 +3,25 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from io import BytesIO
+from PIL import Image, UnidentifiedImageError
 
 from flask import Blueprint, jsonify, render_template, request, session
 
 bp = Blueprint("smartscan", __name__, template_folder="../templates")
-_MIMES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png", b"RIFF": "image/webp"}
+_MIMES = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
 
 
 def _image_type(data: bytes) -> str | None:
-    if data.startswith(b"RIFF") and data[8:12] == b"WEBP":
-        return "image/webp"
-    return next((mime for signature, mime in _MIMES.items() if data.startswith(signature)), None)
+    try:
+        with Image.open(BytesIO(data)) as image:
+            mime = _MIMES.get(image.format)
+            if not mime or image.width * image.height > 20_000_000:
+                return None
+            image.verify()
+            return mime
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        return None
 
 
 def _origin() -> tuple[float, float] | None:
@@ -61,7 +69,11 @@ def scan():
     from app.ai.vision import analyze_dish_photo
     from app.repositories.platos import PlatosRepository
     draft = analyze_dish_photo(image_bytes=raw, mime_type=mime_type, id_usuario_actor=int(session.get("user_id") or 0))
+    if not isinstance(draft, dict) or draft.get('simulado') or draft.get('degradado') or draft.get('mock'):
+        return jsonify(success=False, error='El análisis de imagen no está disponible. Inténtalo nuevamente más tarde.'), 503
     name = str(draft.get("nombre_sugerido") or "").strip()
+    if not name:
+        return jsonify(success=False, error='No pudimos identificar el plato. Prueba otra fotografía más clara.'), 422
     rows = PlatosRepository.list_recomendables()
     needle = name.casefold()
     matches = []

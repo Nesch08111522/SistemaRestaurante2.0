@@ -48,6 +48,7 @@ def _mock_response(kind: str, payload: dict) -> dict:
         return {"reply": "El asistente de IA no está configurado o no está disponible. Puedes usar directamente los módulos de tu espacio.", "simulado": True}
     if kind == "dish_from_photo":
         return {
+            "simulado": True,
             "nombre_sugerido": "Plato de prueba (mock)",
             "descripcion_sugerida": "Descripción generada en modo mock para pruebas.",
             "categoria_sugerida": "Plato Principal",
@@ -58,15 +59,14 @@ def _mock_response(kind: str, payload: dict) -> dict:
         }
     if kind == "recommend":
         return {
-            "razon": "Recomendación generada en modo mock.",
-            "items": [
-                {"id": 1, "tipo": "plato", "puntaje": 0.9, "razon": "Coincide con preferencias."},
-                {"id": 2, "tipo": "plato", "puntaje": 0.8, "razon": "Buena relación calidad-precio."},
-            ],
-            "confianza": 0.5,
+            "razon": "Selección determinista del catálogo.",
+            "items": [],
+            "confianza": 0.0,
+            "simulado": True,
         }
     if kind == "audit_menu":
         return {
+            "simulado": True,
             "problemas": [
                 {"ruta": "platos[0].descripcion", "severidad": "baja", "mensaje": "Descripción muy corta."},
             ],

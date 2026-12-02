@@ -44,3 +44,21 @@ test('search uses GET and renders Spanish API response', async () => {
   assert.equal(requested.options.method, undefined);
   assert.equal(results[0].id_restaurante, 1);
 });
+
+test('recommendation sends CSRF and renders real dishes in its own section', async () => {
+  const calls = [], target = {textContent:'', innerHTML:''};
+  const json = body => ({ok:true, headers:{get:()=>'application/json'}, json:async()=>body});
+  const context = vm.createContext({window:{}, document:{addEventListener(){}, querySelector:()=>({content:'csrf-test'})}, console,
+    fetch:async (url, options) => { calls.push({url,options}); return url.endsWith('/interpret')
+      ? json({success:true, interpretacion:{preferencias:['criollo'], restricciones:[]}})
+      : json({success:true,recomendacion:{items:[{id:8,nombre:'Papa a la huancaína',restaurante:'La Huaca'}],candidatos:[{id:8,id_restaurante:4,precio:18}]}}); }});
+  vm.runInContext(read('app.js') + ';globalThis.Controller = AppController;', context);
+  const controller = Object.create(context.Controller.prototype);
+  controller.elements = {resultsGrid:{}}; controller.state = {};
+  await controller.getRecommendations('comida criolla', target);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].options.headers['X-CSRFToken'], 'csrf-test');
+  assert.equal(calls[1].options.headers['X-CSRFToken'], 'csrf-test');
+  assert.match(target.innerHTML, /Papa a la huancaína/);
+  assert.match(target.innerHTML, /restaurante_id=4/);
+});

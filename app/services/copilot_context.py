@@ -36,23 +36,30 @@ def interpret_filters(queries):
         for term in ('gluten', 'lactosa', 'mani', 'mariscos', 'huevo', 'leche', 'soya', 'nueces'):
             if re.search(r'\b(?:alergi\w*\s+(?:a|al)|sin|no puedo comer)\s+(?:el |la |los |las )?' + term + r'\b', text):
                 result.allergens.add(term)
-        result.delivery |= bool(re.search(r'\b(delivery|domicilio|entrega a casa)\b', text))
-        result.open_now |= bool(re.search(r'\b(abierto ahora|abiertos ahora|abierto en este momento)\b', text))
+        delivery_requested = bool(re.search(r'\b(delivery|domicilio|entrega a casa)\b', text))
+        negated_delivery = bool(re.search(r'\b(?:sin|no quiero|no necesito)\s+(?:delivery|domicilio|entrega a casa)\b', text))
+        result.delivery |= delivery_requested and not negated_delivery
+        result.open_now |= bool(re.search(r'\babiert[oa]s?\s+(?:ahora|en este momento)\b', text))
         result.cheaper |= bool(re.search(r'\b(mas barato|mas economico|menor precio)\b', text))
     return result
 
 
 def compatible_diet(dish, filters):
+    from app.services.catalog_filters import allergen_aliases
     declared = {plain(x).strip() for x in (dish.get('restricciones_dieteticas') or [])}
     allergens = {plain(x).strip() for x in (dish.get('alergenos') or [])}
+    ingredients = {plain(x).strip() for x in (dish.get('ingredientes') or [])}
     # Empty allergen arrays do not prove an allergen-free kitchen. Only explicit
     # dietary declarations can qualify an item; users must still confirm.
-    if not filters.dietary.issubset(declared):
+    required = {plain(term).strip() for term in filters.dietary}
+    if not required.issubset(declared):
         return False
-    for allergen in filters.allergens:
-        if any(allergen in item for item in allergens):
+    for raw_allergen in filters.allergens:
+        allergen = plain(raw_allergen).strip()
+        if any(alias in item for alias in allergen_aliases(allergen) for item in allergens | ingredients):
             return False
-        equivalent = {'leche': 'sin lactosa', 'lactosa': 'sin lactosa', 'gluten': 'sin gluten'}.get(allergen, 'sin ' + allergen)
+        # Lactose-free does not establish absence of milk proteins.
+        equivalent = {'lactosa': 'sin lactosa', 'gluten': 'sin gluten'}.get(allergen, 'sin ' + allergen)
         if equivalent not in declared:
             return False
     return True

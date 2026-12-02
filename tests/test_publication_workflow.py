@@ -5,7 +5,7 @@ from tests.test_qa_regression import app, data, sign_in
 
 
 def test_only_admin_can_approve_and_audit(app, data, monkeypatch):
-    approve = Mock(return_value={'id_restaurante': 296, 'id_empresa': 10})
+    approve = Mock(return_value={'id_restaurante': 296, 'id_empresa': 10, 'nombre': 'Restaurante de prueba'})
     audit = Mock()
     monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.approve_and_publish', approve)
     monkeypatch.setattr('app.repositories.auditoria.EventosAuditoriaRepository.record', audit)

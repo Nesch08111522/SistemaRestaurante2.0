@@ -104,6 +104,8 @@ def api_ai_dish_from_photo():
         notas=notas,
         id_usuario_actor=user_id,
     )
+    if not isinstance(resultado, dict) or resultado.get('simulado') or resultado.get('mock'):
+        return jsonify(success=False, error='El análisis de la foto no está disponible. Inténtalo nuevamente.'), 503
     return jsonify({
         "success": True,
         "borrador": resultado,
@@ -135,6 +137,8 @@ def api_ai_audit_menu(restaurante_id: int):
         platos=menu,
         id_restaurante=restaurante_id,
     )
+    if not isinstance(resultado, dict) or resultado.get('simulado') or resultado.get('mock'):
+        return jsonify(success=False, error='La auditoría de carta no está disponible. Inténtalo nuevamente.'), 503
     return jsonify({"success": True, "auditoria": resultado}), 200
 
 

@@ -53,11 +53,21 @@ def recommend(
     )
     allowed = {item["id"]: item for item in shortlist}
     items = []
-    for item in response.get("items", []):
+    proposed_items = response.get("items") if isinstance(response, dict) else []
+    if not isinstance(proposed_items, list):
+        proposed_items = []
+    for item in proposed_items:
         if not isinstance(item, dict) or item.get("id") not in allowed:
             continue
         candidate = allowed[item["id"]]
-        items.append({**item, "nombre": candidate.get("nombre"), "restaurante": candidate.get("restaurante"), "razones_deterministas": candidate["razones_deterministas"]})
+        if any(existing['id'] == candidate['id'] for existing in items):
+            continue
+        items.append({"id": candidate["id"], "tipo": candidate.get("tipo", "plato"), "puntaje": candidate["puntaje_determinista"] / 100, "razon": "; ".join(candidate["razones_deterministas"]), "nombre": candidate.get("nombre"), "restaurante": candidate.get("restaurante"), "razones_deterministas": candidate["razones_deterministas"]})
+    order = {candidate['id']: index for index, candidate in enumerate(shortlist)}
+    items.sort(key=lambda item: order[item['id']])
+    if not isinstance(response, dict):
+        response = {}
+    response['razon'] = 'Opciones disponibles que coinciden con tu búsqueda.'
     response["items"] = items or [{"id": item["id"], "tipo": item.get("tipo", "plato"), "puntaje": item["puntaje_determinista"] / 100, "razon": "; ".join(item["razones_deterministas"]), "nombre": item.get("nombre"), "restaurante": item.get("restaurante"), "razones_deterministas": item["razones_deterministas"]} for item in shortlist[:3]]
     response["candidatos"] = shortlist
     return response

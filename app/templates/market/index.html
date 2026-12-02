@@ -1,19 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Mercado gastronómico · {{ APP_NAME }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/market-catalog.css', v='3') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/market-catalog.css', v='filters2') }}">{% endblock %}
 {% block content %}
 <main class="market-page">
   <section class="market-intro"><div class="container market-intro-inner"><span class="market-eyebrow">SMARTRESTO · MERCADO</span><h1>Tu próximo antojo<br><em>está por aquí.</em></h1><p>Descubre platos de negocios locales y elige cómo disfrutarlos: en el local o para recoger.</p><label for="catalog-search">¿Qué te provoca hoy?</label><div class="market-search-box"><span aria-hidden="true">⌕</span><input id="catalog-search" type="search" maxlength="300" autocomplete="off" placeholder="Busca ceviche, un negocio o algo ligero…"><button type="button" id="market-recommend">✦ Recomendar con IA</button></div><p class="market-hint">Escribe para buscar al instante o pide una recomendación con tu presupuesto.</p><p id="market-status" role="status" aria-live="polite"></p></div></section>
   <section class="section market-section"><div class="container"><div class="market-heading"><div><span class="market-eyebrow">EXPLORA POR NEGOCIO</span><h2>Elige un restaurante</h2><p>Consulta sus platos y arma tu pedido con un negocio a la vez.</p></div><p id="results-count" role="status" aria-live="polite"></p></div>
+    <form id="market-filters" class="market-filters" role="search">
+      <div class="market-filters-header"><div><strong>Filtrar platos</strong><p>Combina filtros sobre las opciones disponibles de cada negocio.</p></div><button type="reset">Limpiar filtros</button></div>
+      <div class="market-filter-grid">
+        <label>Precio mínimo (S/)<input type="number" name="min_price" min="0" step="0.01" placeholder="Sin mínimo"></label>
+        <label>Precio máximo (S/)<input type="number" name="max_price" min="0" step="0.01" placeholder="Sin máximo"></label>
+        <label>Tipo de plato<select name="plato_categoria"><option value="">Todos</option>{% for item in platos|map(attribute='categoria')|select|unique|sort %}<option value="{{ item }}">{{ item }}</option>{% endfor %}</select></label>
+        <label>Tipo de cocina<input name="tipo_comida" type="search" placeholder="Ej.: criolla, chifa"></label>
+        <label>Preferencia alimentaria<select name="dieta"><option value="">Todas</option><option value="vegano">Vegano declarado</option><option value="vegetariano">Vegetariano declarado</option><option value="sin gluten">Sin gluten declarado</option><option value="sin lactosa orientativa">Sin lácteos detectados · verificar</option><option value="sin lactosa">Sin lactosa declarada</option></select></label>
+        <label>Alérgeno<input name="alergeno" type="search" placeholder="Ej.: maní, gluten"></label>
+        <label>Buscar alérgeno<select name="alergeno_modo"><option value="">No filtrar</option><option value="contains">Declarado en el plato</option><option value="avoid">Declarado sin este alérgeno</option></select></label>
+      </div>
+      <p class="market-filter-note">«Sin lácteos detectados» incluye platos con información incompleta: confirma siempre ingredientes y contaminación cruzada con el negocio.</p>
+      <p id="market-filter-status" role="status" aria-live="polite"></p>
+    </form>
     <div id="market-grid" class="market-groups">
       {% for restaurant_id, dishes in platos|groupby('id_restaurante') %}
       <section class="market-restaurant-group" data-restaurant-group>
         <div class="market-group-heading"><div><span class="market-eyebrow">RESTAURANTE</span><h3>{{ dishes[0].restaurante_nombre }}</h3><p>Recojo o consumo en el local</p></div><div class="market-group-actions"><a class="market-menu-link" href="{{ url_for('ar.menu', rid=restaurant_id) }}">Ver carta 3D</a><a class="market-order" href="{{ url_for('market.checkout', restaurante_id=restaurant_id) }}">Elegir platos <span aria-hidden="true">→</span></a></div></div>
         <div class="market-dish-grid">
       {% for plato in dishes %}
-      <article class="card market-product" data-card data-id="{{ plato.id_plato }}" data-search="{{ plato.nombre }} {{ plato.descripcion or '' }} {{ plato.categoria or '' }} {{ plato.restaurante_nombre }} {{ (plato.etiquetas or [])|join(' ') }}">
+      <article class="card market-product" data-card data-id="{{ plato.id_plato }}" data-search="{{ plato.nombre }} {{ plato.descripcion or '' }} {{ plato.categoria or '' }} {{ plato.restaurante_nombre }} {{ (plato.etiquetas or [])|join(' ') }} {{ (plato.ingredientes or [])|join(' ') }}">
         <div class="market-photo">{% if plato.foto_url %}<img src="{{ plato.foto_url }}" alt="{{ plato.nombre }}" loading="lazy" onerror="this.hidden=true">{% else %}<span aria-label="Sin fotografía disponible">✦<small>Sin fotografía</small></span>{% endif %}</div>
-        <div class="card-body"><span class="market-category">{{ plato.categoria or 'Plato' }}</span><h3>{{ plato.nombre }}</h3><p class="market-description">{{ plato.descripcion or 'Consulta la carta del negocio.' }}</p><div class="market-card-footer"><strong>S/ {{ '%.2f'|format(plato.precio) }}</strong></div></div>
+        <div class="card-body"><span class="market-category">{{ plato.categoria or 'Plato' }}</span><h3>{{ plato.nombre }}</h3><p class="market-description">{{ plato.descripcion or 'Consulta la carta del negocio.' }}</p><p class="market-allergens">{% if plato.alergenos %}Alérgenos declarados: {{ plato.alergenos|join(', ') }}{% else %}Alérgenos no informados; consulta al negocio.{% endif %}</p><div class="market-card-footer"><strong>S/ {{ '%.2f'|format(plato.precio) }}</strong></div></div>
       </article>
       {% endfor %}
         </div>
@@ -23,17 +37,29 @@
   </div></section>
 </main>
 <script>
-(() => { const input = document.getElementById('catalog-search'), cards = [...document.querySelectorAll('#market-grid [data-card]')], count = document.getElementById('results-count'), empty = document.getElementById('market-empty');
+(() => { const input = document.getElementById('catalog-search'), cards = [...document.querySelectorAll('#market-grid [data-card]')], count = document.getElementById('results-count'), empty = document.getElementById('market-empty'), form=document.getElementById('market-filters'), filterStatus=document.getElementById('market-filter-status'); let allowedIds=null, timer, sequence=0, filterController;
 const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function syncGroups() { document.querySelectorAll('[data-restaurant-group]').forEach(group => { group.hidden = !group.querySelector('[data-card]:not([hidden])'); }); }
-function update() { const query = normalize(input.value.trim()); let visible = 0; cards.forEach(card => { card.hidden = !normalize(card.dataset.search).includes(query); if (!card.hidden) visible++; }); syncGroups(); count.textContent = `${visible} platos disponibles`; empty.hidden = visible > 0; }
+function update() { const query = normalize(input.value.trim()); let visible = 0; cards.forEach(card => { card.hidden = (allowedIds !== null && !allowedIds.has(card.dataset.id)) || !normalize(card.dataset.search).includes(query); if (!card.hidden) visible++; }); syncGroups(); count.textContent = `${visible} platos disponibles`; empty.hidden = visible > 0; }
+async function applyFilters() {
+ const ticket=++sequence; filterController?.abort(); filterController=new AbortController();
+ const params=new URLSearchParams(); for(const [key,value] of new FormData(form)){if(value && (key!=='alergeno' || form.elements.alergeno_modo.value))params.set(key,value);}
+ if(!params.toString()){allowedIds=null;filterStatus.textContent='';update();return;}
+ filterStatus.textContent='Aplicando filtros…';
+ try{const response=await fetch('/descubrir/api/dishes?'+params,{signal:filterController.signal});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.error||'No se pudieron aplicar los filtros.');if(ticket!==sequence)return;allowedIds=new Set(data.platos.map(item=>String(item.id_plato)));filterStatus.textContent='Filtros aplicados al catálogo disponible.';update();}
+ catch(error){if(error.name==='AbortError'||ticket!==sequence)return;allowedIds=new Set();filterStatus.textContent=error.message||'No se pudieron aplicar los filtros.';update();}
+}
+form.addEventListener('submit',event=>{event.preventDefault();clearTimeout(timer);applyFilters();});
+form.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(applyFilters,250);});
+form.addEventListener('change',()=>{clearTimeout(timer);applyFilters();});
+form.addEventListener('reset',()=>{clearTimeout(timer);setTimeout(applyFilters,0);});
 input.addEventListener('input', update);
 document.getElementById('market-recommend').addEventListener('click', async () => {
  const query=input.value.trim(), status=document.getElementById('market-status'); if(!query){status.textContent='Escribe qué te gustaría comer.';return;}
  status.textContent='Buscando recomendaciones…'; const headers={'Content-Type':'application/json','X-CSRFToken':document.querySelector('meta[name="csrf-token"]')?.content || ''};
  try { const interpreted=await fetch('/descubrir/api/ai/interpret',{method:'POST',headers,body:JSON.stringify({query})}); const parsed=await interpreted.json(); if(!interpreted.ok||!parsed.success) throw new Error(parsed.error || 'No se pudo interpretar la búsqueda.');
- const f=parsed.interpretacion || {}; const response=await fetch('/descubrir/api/recommend',{method:'POST',headers,body:JSON.stringify({contexto:query,preferencias:f.preferencias||[],restricciones:f.restricciones||[],max_price:f.max_price})}); const data=await response.json(); if(!response.ok||!data.success) throw new Error(data.error || 'No se pudo recomendar.');
- const ids=new Set((data.recomendacion?.items || []).map(item=>String(item.id))); let shown=0; cards.forEach(card=>{card.hidden=!ids.has(card.dataset.id);if(!card.hidden)shown++;}); syncGroups(); count.textContent=`${shown} platos recomendados`; empty.hidden=shown>0; status.textContent=shown?'Estas opciones coinciden con tu búsqueda.':(data.recomendacion?.razon || 'No encontramos opciones disponibles.');
+ const f=parsed.interpretacion || {}; const explicitMax=form.elements.max_price.value; const maxPrice=explicitMax ? Math.min(Number(explicitMax), f.max_price ?? Infinity) : f.max_price; const restrictions=[...(f.restricciones||[])];if(form.elements.dieta.value && form.elements.dieta.value !== 'sin lactosa orientativa')restrictions.push(form.elements.dieta.value);const activeFilters={};for(const [key,value] of new FormData(form)){if(value && (key!=='alergeno' || form.elements.alergeno_modo.value))activeFilters[key]=value;} const response=await fetch('/descubrir/api/recommend',{method:'POST',headers,body:JSON.stringify({contexto:query,preferencias:f.preferencias||[],restricciones:[...new Set(restrictions)],alergenos:f.alergenos||[],max_price:maxPrice,delivery:f.delivery === true,abierto_ahora:f.abierto_ahora === true,filters:activeFilters})}); const data=await response.json(); if(!response.ok||!data.success) throw new Error(data.error || 'No se pudo recomendar.');
+ const ids=new Set((data.recomendacion?.items || []).map(item=>String(item.id))); let shown=0; cards.forEach(card=>{card.hidden=!ids.has(card.dataset.id)||(allowedIds!==null&&!allowedIds.has(card.dataset.id));if(!card.hidden)shown++;}); syncGroups(); count.textContent=`${shown} platos recomendados`; empty.hidden=shown>0; status.textContent=shown?'Estas opciones coinciden con tu búsqueda y filtros.':(data.recomendacion?.razon || 'No encontramos opciones disponibles.');
  } catch(error) { status.textContent=error.message || 'No se pudo consultar recomendaciones.'; }
 }); update(); })();
 </script>

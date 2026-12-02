@@ -152,7 +152,7 @@
         if(window.app) { window.app.state.filteredRestaurants = [...window.app.state.restaurants]; window.app.renderRestaurants(); }
       }, 0);
     });
-    byId('forest-craving-form').addEventListener('submit', event => {
+    byId('forest-craving-form')?.addEventListener('submit', event => {
       event.preventDefault();
       window.app?.getRecommendations(byId('forest-craving').value.trim(), byId('craving-results'));
     });

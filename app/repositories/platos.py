@@ -68,7 +68,7 @@ class PlatosRepository(PostgresRepository):
         """
         with shared_transaction() as conn, conn.cursor() as cur:
             sql = (
-                "SELECT p.*, r.nombre AS restaurante_nombre, r.calificacion, r.latitud, r.longitud, "
+                "SELECT p.*, r.nombre AS restaurante_nombre, r.tipo_cocina AS restaurante_cocina, r.calificacion, r.latitud, r.longitud, r.modalidad_servicio, r.hora_apertura, r.hora_cierre, "
                 "COALESCE((SELECT array_agg(pe.etiqueta ORDER BY pe.posicion) FROM public.platos_etiquetas pe "
                 "WHERE pe.id_plato=p.id_plato), ARRAY[]::text[]) AS etiquetas, "
                 "COALESCE((SELECT array_agg(prd.restriccion ORDER BY prd.posicion) FROM public.platos_restricciones_dieteticas prd "

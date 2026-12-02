@@ -6,7 +6,7 @@
 />
 <link
   rel="stylesheet"
-  href="{{ url_for('static', filename='css/discovery-page.css') }}"
+  href="{{ url_for('static', filename='css/discovery-page.css', v='20261202-filters2') }}"
 />
 <link
   rel="stylesheet"
@@ -294,7 +294,7 @@
           <div class="discovery-sort">
             <div class="discovery-filter-control">
               <label for="discovery-budget-select">
-                Presupuesto por persona
+                Precio por plato
               </label>
 
               <select id="discovery-budget-select">
@@ -320,8 +320,13 @@
                 <option value="distance">Más cercanos</option>
               </select>
             </div>
+            <div class="discovery-filter-control"><label for="discovery-diet">Preferencia alimentaria</label><select id="discovery-diet"><option value="">Todas</option><option value="vegano">Vegano declarado</option><option value="vegetariano">Vegetariano declarado</option><option value="sin gluten">Sin gluten declarado</option><option value="sin lactosa orientativa">Sin lácteos detectados · verificar</option><option value="sin lactosa">Sin lactosa declarada</option></select></div>
+            <div class="discovery-filter-control"><label for="discovery-dish-category">Tipo de plato</label><select id="discovery-dish-category"><option value="">Todos</option>{% for item in ['Acompañamiento','Bebida','Entrada','Fondo','Pasta','Pizza','Plato Principal','Postre','Sushi'] %}<option value="{{ item }}">{{ item }}</option>{% endfor %}</select></div>
+            <div class="discovery-filter-control"><label for="discovery-allergen">Alérgeno</label><input id="discovery-allergen" type="search" placeholder="Ej.: maní"></div>
+            <div class="discovery-filter-control"><label for="discovery-allergen-mode">Buscar alérgeno</label><select id="discovery-allergen-mode"><option value="">No filtrar</option><option value="contains">Declarado en el plato</option><option value="avoid">Declarado sin este alérgeno</option></select></div>
           </div>
         </div>
+        <p id="discovery-filter-status" role="status" aria-live="polite">«Sin lácteos detectados» puede incluir información incompleta. Confirma ingredientes y contaminación cruzada con el negocio.</p>
 
         <!-- CARGA -->
         <div
@@ -422,6 +427,11 @@
 
           sort: document.getElementById('discovery-sort-select'),
           budget: document.getElementById('discovery-budget-select'),
+          diet: document.getElementById('discovery-diet'),
+          dishCategory: document.getElementById('discovery-dish-category'),
+          allergen: document.getElementById('discovery-allergen'),
+          allergenMode: document.getElementById('discovery-allergen-mode'),
+          filterStatus: document.getElementById('discovery-filter-status'),
           clear: document.getElementById('discovery-clear-filters'),
 
           filters: [...document.querySelectorAll(
@@ -442,6 +452,7 @@
 
       let userPosition = null;
       let loading = false;
+      let dishFilterIds = null, dishFilterRevision = 0, dishFilterController = null;
 
 
       /* =====================================================
@@ -924,36 +935,34 @@
       ====================================================== */
 
       function matchesBudget(restaurant) {
-          const selectedBudget = el.budget.value;
+          return dishFilterIds === null || dishFilterIds.has(String(restaurant.id_restaurante ?? restaurant.id));
+      }
 
-          if (selectedBudget === 'all') {
-              return true;
+      async function applyDishFilters() {
+          const ticket = ++dishFilterRevision;
+          dishFilterController?.abort(); dishFilterController = new AbortController();
+          const params = new URLSearchParams();
+          if (el.budget.value === 'above60') params.set('min_price', '60.01');
+          else if (el.budget.value !== 'all') params.set('max_price', el.budget.value);
+          if (el.diet.value) params.set('dieta', el.diet.value);
+          if (el.dishCategory.value) params.set('plato_categoria', el.dishCategory.value);
+          if (el.allergenMode.value) { params.set('alergeno_modo', el.allergenMode.value); params.set('alergeno', el.allergen.value.trim()); }
+          if (!params.toString()) { dishFilterIds = null; el.filterStatus.textContent = 'Los platos sin lácteos detectados pueden tener información incompleta; confirma ingredientes y contaminación cruzada con el negocio.'; renderResults(); return; }
+          el.filterStatus.textContent = 'Aplicando filtros…';
+          try {
+              const response = await fetch('/descubrir/api/dishes?' + params, {signal: dishFilterController.signal});
+              const data = await response.json();
+              if (!response.ok || !data.success) throw new Error(data.error || 'No se pudieron aplicar los filtros.');
+              if (ticket !== dishFilterRevision) return;
+              dishFilterIds = new Set(data.platos.map(item => String(item.id_restaurante)));
+              el.filterStatus.textContent = el.diet.value === 'sin lactosa orientativa'
+                ? 'No se detectaron lácteos en los datos registrados. La información puede estar incompleta: confirma con el negocio.'
+                : 'Solo se muestran negocios con un mismo plato que cumple los filtros. Confirma alergias con el negocio.';
+              renderResults();
+          } catch (error) {
+              if (error.name === 'AbortError' || ticket !== dishFilterRevision) return;
+              dishFilterIds = new Set(); el.filterStatus.textContent = error.message || 'No se pudieron aplicar los filtros.'; renderResults();
           }
-
-          const price = numeric(restaurant.precio_promedio);
-
-          // Sin precio registrado: no se incluye en filtros de presupuesto.
-          if (price === null || price <= 0) {
-              return false;
-          }
-
-          if (selectedBudget === '20') {
-              return price <= 20;
-          }
-
-          if (selectedBudget === '40') {
-              return price <= 40;
-          }
-
-          if (selectedBudget === '60') {
-              return price <= 60;
-          }
-
-          if (selectedBudget === 'above60') {
-              return price > 60;
-          }
-
-          return true;
       }
 
       function getVisibleRestaurants() {
@@ -1105,7 +1114,9 @@
          PRESUPUESTO Y ORDENAMIENTO
       ====================================================== */
 
-      el.budget.addEventListener('change', renderResults);
+      [el.budget, el.diet, el.dishCategory, el.allergenMode].forEach(control => control.addEventListener('change', applyDishFilters));
+      let allergenTimer;
+      el.allergen.addEventListener('input', () => { clearTimeout(allergenTimer); allergenTimer = setTimeout(applyDishFilters, 250); });
 
       el.sort.addEventListener('change', () => {
           if (
@@ -1129,6 +1140,9 @@
           searchTerm = '';
 
           el.budget.value = 'all';
+          el.diet.value = ''; el.dishCategory.value = ''; el.allergen.value = ''; el.allergenMode.value = '';
+          dishFilterController?.abort(); dishFilterRevision++; dishFilterIds = null;
+          el.filterStatus.textContent = 'Los platos sin lácteos detectados pueden tener información incompleta; confirma ingredientes y contaminación cruzada con el negocio.';
           el.sort.value = 'recommended';
 
           activeCategory = 'all';

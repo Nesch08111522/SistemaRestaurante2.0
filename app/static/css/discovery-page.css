@@ -363,12 +363,17 @@
 /* Ordenamiento */
 
 .discovery-page .discovery-sort {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-
-    min-width: 190px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
 }
+
+.discovery-page .discovery-results-bar { flex-wrap: wrap; align-items: start; }
+.discovery-page .discovery-filter-control { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.discovery-page .discovery-sort input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 9px 12px; border: 1px solid var(--border, #d9ded5); border-radius: 12px; background: var(--surface, #fffefa); color: var(--text, #17392f); font: inherit; font-size: .85rem; }
+.discovery-page #discovery-filter-status { color: var(--muted, #718078); font-size: .8rem; line-height: 1.5; }
 
 .discovery-page .discovery-sort label {
     color: var(--muted, #718078);

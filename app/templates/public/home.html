@@ -31,6 +31,20 @@
         <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Buscar con IA
       </button>
     </div>
+    <details class="forest-dish-filters" id="forest-dish-filters">
+      <summary>Filtros de platos <span aria-hidden="true">⌄</span></summary>
+      <div class="forest-dish-filter-grid">
+        <label>Precio mínimo (S/)<input name="min_price" type="number" min="0" step="0.01" placeholder="Sin mínimo"></label>
+        <label>Precio máximo (S/)<input name="max_price" type="number" min="0" step="0.01" placeholder="Sin máximo"></label>
+        <label>Tipo de plato<select name="plato_categoria"><option value="">Todos</option>{% for item in ['Acompañamiento','Bebida','Entrada','Fondo','Pasta','Pizza','Plato Principal','Postre','Sushi'] %}<option value="{{ item }}">{{ item }}</option>{% endfor %}</select></label>
+        <label>Tipo de cocina<input name="tipo_comida" type="search" placeholder="Ej.: criolla, chifa"></label>
+        <label>Preferencia alimentaria<select name="dieta"><option value="">Todas</option><option value="vegano">Vegano declarado</option><option value="vegetariano">Vegetariano declarado</option><option value="sin gluten">Sin gluten declarado</option><option value="sin lactosa orientativa">Sin lácteos detectados · verificar</option><option value="sin lactosa">Sin lactosa declarada</option></select></label>
+        <label>Alérgeno<input name="alergeno" type="search" placeholder="Ej.: maní, gluten"></label>
+        <label>Buscar alérgeno<select name="alergeno_modo"><option value="">No filtrar</option><option value="contains">Declarado en ingredientes o alérgenos</option><option value="avoid">Declarado sin este alérgeno</option></select></label>
+      </div>
+      <p>«Sin lácteos detectados» incluye platos con información incompleta: confirma siempre ingredientes y contaminación cruzada con el negocio.</p>
+      <button type="reset">Limpiar filtros</button>
+    </details>
   </form>
 
   <section class="forest-hero" aria-labelledby="forest-headline">
@@ -164,9 +178,9 @@
 <script defer src="{{ url_for('static', filename='js/forest/processor.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/forest/logic-rules.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/forest/ui.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/forest/controller.js', v='20261202-header-search') }}"></script>
-<script defer src="{{ url_for('static', filename='js/app.js', v='20261202-favorites-search') }}"></script>
-<script defer src="{{ url_for('static', filename='js/search.js', v='20261202-search2') }}"></script>
+<script defer src="{{ url_for('static', filename='js/forest/controller.js', v='20261202-search5') }}"></script>
+<script defer src="{{ url_for('static', filename='js/app.js', v='20261202-search5') }}"></script>
+<script defer src="{{ url_for('static', filename='js/search.js', v='20261202-search5') }}"></script>
 <script defer src="{{ url_for('static', filename='js/map.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/ai-assistant.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/ai-assistant.js', v='20261202-search5') }}"></script>
 {% endblock %}
