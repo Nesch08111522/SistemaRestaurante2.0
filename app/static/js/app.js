@@ -28,7 +28,7 @@ class AppController {
             userDropdown: document.getElementById('userDropdown')
         };
         this.loadState();
-        this.loadFavorites();
+        this.favoritesReady = this.loadFavorites();
         this.bindEvents();
         this.loadRestaurants();
     }
@@ -48,6 +48,9 @@ class AppController {
             const active = this.state.favorites.includes(id);
             button.classList.toggle('active', active);
             button.setAttribute('aria-pressed', String(active));
+            const icon = button.querySelector('.fa-heart');
+            icon?.classList.toggle('fas', active);
+            icon?.classList.toggle('far', !active);
         });
     }
     bindEvents() {
@@ -211,9 +214,93 @@ class AppController {
             panel.style.display = isVisible ? 'none' : 'block';
         }
     }
-    loadFavorites() {}
+    showFavoriteNotice(message, login = false) {
+        let notice = document.getElementById('favorite-notice');
+        if (!notice) {
+            notice = document.createElement('div');
+            notice.id = 'favorite-notice';
+            notice.className = 'sr-toast-container sr-favorite-notice';
+            notice.setAttribute('role', 'status');
+            notice.setAttribute('aria-live', 'polite');
+            document.body.append(notice);
+        }
+        const toast = document.createElement('div');
+        toast.className = 'sr-toast';
+        const text = document.createElement('span');
+        text.textContent = message;
+        toast.append(text);
+        if (login) {
+            const link = document.createElement('a');
+            const url = new URL(window.FAVORITES_CONFIG.loginUrl, location.origin);
+            url.searchParams.set('next', location.pathname + location.search);
+            link.href = url.href;
+            link.textContent = 'Iniciar sesión';
+            toast.append(link);
+        }
+        const close = document.createElement('button');
+        close.type = 'button';
+        close.textContent = '×';
+        close.setAttribute('aria-label', 'Cerrar aviso');
+        close.addEventListener('click', () => notice.replaceChildren());
+        toast.append(close);
+        notice.replaceChildren(toast);
+    }
+    async favoriteRequest(url, options = {}) {
+        const response = await fetch(url, {
+            credentials: 'same-origin', ...options,
+            headers: {'Accept': 'application/json', 'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || ''}
+        });
+        if (response.status === 401 || response.redirected) {
+            const error = new Error('Inicia sesión para guardar restaurantes en favoritos.');
+            error.login = true;
+            throw error;
+        }
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data) throw new Error(data?.error || 'No se pudo actualizar tus favoritos. Inténtalo nuevamente.');
+        return data;
+    }
+    async loadFavorites() {
+        if (!window.FAVORITES_CONFIG?.authenticated) return;
+        try {
+            const data = await this.favoriteRequest(window.FAVORITES_CONFIG.apiUrl);
+            this.state.favorites = data.ids.map(Number);
+            this.favoritesError = null;
+            this.saveState();
+        } catch (error) { this.favoritesError = error; }
+    }
     async toggleFavorite(id, event) {
-        if (event) event.stopPropagation();
+        event?.preventDefault();
+        event?.stopPropagation();
+        if (!window.FAVORITES_CONFIG?.authenticated) {
+            this.showFavoriteNotice('Inicia sesión para guardar restaurantes en favoritos.', true);
+            return;
+        }
+        id = Number(id);
+        if (!Number.isSafeInteger(id) || id <= 0) return;
+        this.pendingFavorites ??= new Set();
+        if (this.pendingFavorites.has(id)) return;
+        this.pendingFavorites.add(id);
+        const button = event?.target?.closest('.fav-btn');
+        if (button) button.disabled = true;
+        try {
+            await this.favoritesReady;
+            if (this.favoritesError) await this.loadFavorites();
+            if (this.favoritesError) throw this.favoritesError;
+            const favorite = !this.state.favorites.includes(id);
+            await this.favoriteRequest(`${window.FAVORITES_CONFIG.apiUrl}/${id}`, {
+                method: 'PUT', body: JSON.stringify({favorite})
+            });
+            this.state.favorites = this.state.favorites.filter(value => value !== id);
+            if (favorite) this.state.favorites.push(id);
+            this.saveState();
+            this.showFavoriteNotice(favorite ? 'Restaurante guardado en favoritos.' : 'Restaurante eliminado de favoritos.');
+        } catch (error) {
+            this.showFavoriteNotice(error.message || 'No se pudo actualizar tus favoritos.', Boolean(error.login));
+        } finally {
+            this.pendingFavorites.delete(id);
+            if (button) button.disabled = false;
+        }
     }
 }
 

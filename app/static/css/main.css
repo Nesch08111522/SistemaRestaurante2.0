@@ -1422,6 +1422,20 @@ select {
     pointer-events: none;
 }
 
+.sr-toast-container.sr-favorite-notice {
+    top: calc(var(--sr-header, 80px) + 12px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    z-index: 1600;
+}
+.sr-favorite-notice .sr-toast { flex-wrap: wrap; align-items: center; }
+.sr-favorite-notice span { flex: 1 1 180px; }
+.sr-favorite-notice a { color: var(--sr-primary); font-weight: 700; }
+.sr-favorite-notice button {
+    min-width: 44px; min-height: 44px; padding: 4px;
+    border: 0; border-radius: 8px; background: transparent;
+    color: inherit; font-size: 24px; cursor: pointer;
+}
+
 .sr-toast {
     display: flex;
     align-items: flex-start;

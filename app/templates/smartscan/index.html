@@ -1,5 +1,5 @@
-{% extends "workspace/base.html" if workspace_scan or (current_user and current_user.get('role') == 'admin') else "base.html" %}
-{% block section %}Administración / SmartScan / Escanear{% endblock %}
+{% extends "workspace/base.html" if workspace_scan or current_user else "base.html" %}
+{% block section %}{{ 'Administración' if current_user and current_user.get('role') == 'admin' else 'Mi experiencia' }} / SmartScan / Escanear{% endblock %}
 {% block title %}SmartScan · SmartResto{% endblock %}
 {% block content %}
 {% if current_user and current_user.get('role') == 'admin' %}
@@ -41,4 +41,4 @@
     <div id="scanResult" aria-busy="false"></div>
   </dialog>
 </section>
-{% endblock %}{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/scan.css') }}">{% if workspace_scan or (current_user and current_user.get('role') == 'admin') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-smartscan.css') }}">{% endif %}{% endblock %}{% block scripts %}<script defer src="{{ url_for('static', filename='js/scan.js') }}"></script>{% endblock %}
+{% endblock %}{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/scan.css') }}">{% if workspace_scan or current_user %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-smartscan.css') }}">{% endif %}{% endblock %}{% block scripts %}<script defer src="{{ url_for('static', filename='js/scan.js') }}"></script>{% endblock %}

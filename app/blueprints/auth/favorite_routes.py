@@ -25,6 +25,14 @@ def favorites():
     return render_template('workspace/favorites.html', favorites=rows, restaurants=restaurants, truncated=len(favorites)>100)
 
 
+@bp.get('/api/favorites')
+@workspace_errors
+@login_required
+def favorite_ids():
+    rows = FavoriteModel.list_by_usuario(actor()['id'])
+    return jsonify(ids=[int(row['id_restaurante']) for row in rows])
+
+
 @bp.put('/api/favorites/<int:restaurant_id>')
 @workspace_errors
 @login_required
