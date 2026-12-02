@@ -1,0 +1,20 @@
+{% extends "workspace/base.html" %}
+{% block title %}Mensajes de moderación{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/moderation.css') }}">
+<div class="ws-pagehead"><div><h1>Mensajes de moderación</h1><p>{{ restaurant.nombre }} · Restaurante #{{ restaurant.id_restaurante }}</p></div></div>
+<p><a class="ws-button" href="{{ url_for('admin.moderations') if is_admin else url_for('owner.dashboard') }}">Volver a {{ 'moderación' if is_admin else 'mi empresa' }}</a>
+{% if is_admin %}<a class="ws-button" href="{{ url_for('admin.restaurant_audit', restaurant_id=restaurant.id_restaurante) }}">Ver auditoría del restaurante</a>{% endif %}
+{% if not is_admin %}<a class="ws-button primary" href="{{ url_for('owner.edit_restaurant', restaurant_id=restaurant.id_restaurante) }}">Editar ficha del restaurante</a>{% endif %}</p>
+<section class="ws-card moderation-card"><h2>Conversación con {{ 'el empresario' if is_admin else 'administración' }}</h2>
+<p>Los mensajes son privados entre administración y el propietario. La publicación sigue su proceso de revisión.</p>
+{% for message in messages %}<article class="moderation-message"><strong>{{ 'Administración' if message.id_decisor_humano else 'Empresario' }}</strong><small> · {{ message.creado_en or '' }}</small><p class="moderation-message-text">{{ message.motivo }}</p></article>
+{% else %}<p>Aún no hay mensajes. {{ 'Indica qué debe corregir el empresario y cómo hacerlo.' if is_admin else 'Aquí puedes consultar a administración sobre la revisión de tu restaurante.' }}</p>{% endfor %}</section>
+<section class="ws-card"><h2>{{ 'Solicitar una corrección' if is_admin else 'Responder a administración' }}</h2>
+<form method="post" action="{{ url_for('admin.moderation_messages', restaurant_id=restaurant.id_restaurante) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="moderation-message">Mensaje</label>
+<textarea class="moderation-textarea" id="moderation-message" name="message" rows="5" minlength="1" maxlength="2000" required placeholder="{{ 'Explica qué dato debe corregir y el motivo de la observación.' if is_admin else 'Indica qué corregiste o escribe tu consulta.' }}" aria-describedby="message-help"></textarea>
+<p id="message-help">Máximo 2000 caracteres. Se enviará una notificación dentro de SmartResto.</p>
+<button class="ws-button primary" type="submit">Enviar mensaje</button></form></section>
+{% endblock %}

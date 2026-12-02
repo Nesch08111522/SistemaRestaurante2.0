@@ -93,3 +93,29 @@ html[data-theme="light"] body.workspace .ws-badge.good {
   background: var(--theme-success-bg);
   border-color: currentColor;
 }
+
+/* Secondary actions: keep text and surface paired in every interaction state. */
+html[data-theme="light"] body.workspace .ws-button:not(.primary) {
+  background: #edf5f0;
+  color: #174c3b;
+  border-color: #7e9e8d;
+}
+html[data-theme="light"] body.workspace .ws-button:not(.primary):is(:hover, :active) {
+  background: #d6e9de;
+  color: #123e30;
+  border-color: #17533f;
+}
+html[data-theme="dark"] body.workspace .ws-button:not(.primary) {
+  background: #253c32;
+  color: #f0faf4;
+  border-color: #789c87;
+}
+html[data-theme="dark"] body.workspace .ws-button:not(.primary):is(:hover, :active) {
+  background: #345340;
+  color: #ffffff;
+  border-color: #a6e0bd;
+}
+body.workspace .ws-button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
