@@ -1,0 +1,49 @@
+/* Original artwork, selected by the application's saved theme. */
+body .sr-brand-logo {
+  display: inline-block;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+  vertical-align: middle;
+}
+body .sr-brand-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+body .sr-brand-logo .sr-brand-logo-light { display: none; }
+html[data-theme="light"] .sr-brand-logo .sr-brand-logo-light { display: block; }
+html[data-theme="light"] .sr-brand-logo .sr-brand-logo-dark { display: none; }
+body .sr-footer-brand .sr-brand-logo,
+body .ax-eyebrow .sr-brand-logo { width: 112px; height: 112px; }
+body .ws-brand { justify-content: center; }
+body .ws-brand .sr-brand-logo { width: 100px; height: 100px; }
+body.ws-sidebar-collapsed .ws-brand > .sr-brand-logo { display: inline-block; width: 48px; height: 48px; }
+@media (max-width: 640px) {
+  body .sr-header .sr-brand-logo { width: 48px; height: 48px; }
+}
+
+/* Horizontal header lockup: original symbol plus a readable wordmark. */
+body .sr-brand-horizontal { display: inline-flex; align-items: center; gap: 7px; }
+body .sr-brand-symbol { display: block; width: 40px; height: 42px; flex: 0 0 40px; mix-blend-mode: screen; }
+body .sr-brand-symbol img { display: block; width: 100%; height: 100%; object-fit: contain; }
+body .sr-brand-symbol .sr-brand-symbol-light { display: none; }
+body .sr-brand-name { color: #f5f5ef; font-size: 25px; font-weight: 800; letter-spacing: -1.1px; line-height: 1; }
+body .sr-brand-name > span { color: #63e6b5; }
+html[data-theme="light"] .sr-brand-symbol { mix-blend-mode: multiply; }
+html[data-theme="light"] .sr-brand-symbol .sr-brand-symbol-light { display: block; }
+html[data-theme="light"] .sr-brand-symbol .sr-brand-symbol-dark { display: none; }
+html[data-theme="light"] .sr-brand-name { color: #205b4b; }
+html[data-theme="light"] .sr-brand-name > span { color: #388565; }
+@media (max-width: 640px) {
+  body .sr-brand-horizontal { gap: 4px; }
+  body .sr-brand-symbol { width: 30px; height: 34px; flex-basis: 30px; }
+  body .sr-brand-name { font-size: 20px; letter-spacing: -.8px; }
+}
+@media (max-width: 380px) {
+  body .sr-brand-name { font-size: 17px; }
+  body .sr-brand-symbol { width: 26px; flex-basis: 26px; }
+}

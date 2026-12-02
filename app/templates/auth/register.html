@@ -18,7 +18,7 @@
     <div class="ax-panes">
       <section class="ax-pane ax-pane-register" data-pane="register" aria-labelledby="ax-register-title">
         <div class="ax-card">
-          <p class="ax-eyebrow"><span class="ax-mark" aria-hidden="true">✦</span> SmartResto</p>
+          <p class="ax-eyebrow">{% include 'partials/brand_logo.html' %}</p>
           <h1 id="ax-register-title" class="ax-title">Crea tu cuenta</h1>
           <p class="ax-subtitle">Descubre restaurantes, guarda favoritos y pide en minutos.</p>
           <form class="ax-form" method="post" action="{{ url_for('auth.register_submit') }}" novalidate>

@@ -6,10 +6,11 @@
   <meta name="robots" content="noindex,nofollow"><meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="theme-color" content="#0e1520">
   <title>{% block title %}Mi espacio{% endblock %} · SmartResto</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v='20261201-contrast') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v='20261202-secondary-contrast') }}">
   {% block head %}{% endblock %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/visual-accessibility.css', v='20261202-drawer1') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/kitchen-background.css', v='20261201-both-themes3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/brand-logo.css', v='20261202-logos2') }}">
 </head>
 {% set user = current_user or {} %}
 <body class="workspace {{ 'workspace-copilot' if request.endpoint == 'copilot.page' else '' }} workspace-{{ user.get('role','guest') }}">
@@ -33,7 +34,7 @@
 </svg>
 <div class="ws-layout">
 <aside class="ws-sidebar" id="workspace-navigation" aria-label="Navegación del sistema">
-  <a aria-label="SmartResto: mi inicio" title="Mi inicio" class="ws-brand" href="{{ url_for('auth.workspace_home') }}"><span class="ws-mark">S</span><span>smart<span class="accent">resto</span><small>ECOSISTEMA GASTRONÓMICO</small></span></a>
+  <a aria-label="SmartResto: mi inicio" title="Mi inicio" class="ws-brand" href="{{ url_for('auth.workspace_home') }}">{% include 'partials/brand_logo.html' %}</a>
   <div class="ws-context"><small>TU ESPACIO</small><strong>{{ {'admin':'Administración','business_owner':'Mi empresa','business_admin':'Mi empresa','manager':'Operaciones','cashier':'Caja','waiter':'Salón','kitchen':'Cocina'}.get(user.get('role'),'Mi experiencia') }}</strong></div>
   <nav class="ws-nav">
   {% for title, entries in workspace_navigation() %}{% if entries %}<div class="ws-nav-group"><h2>{{ title }}</h2>{% for href,label,kind,active in entries %}<a href="{{ href }}" aria-label="{{ label }}" title="{{ label }}" {% if active %}aria-current="page"{% endif %}>{{ icon(kind) }}<span>{{ label }}</span></a>{% endfor %}</div>{% endif %}{% endfor %}

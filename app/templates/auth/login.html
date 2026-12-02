@@ -18,7 +18,7 @@
     <div class="ax-panes">
       <section class="ax-pane ax-pane-login" data-pane="login" aria-labelledby="ax-login-title">
         <div class="ax-card">
-          <p class="ax-eyebrow"><span class="ax-mark" aria-hidden="true">✦</span> SmartResto</p>
+          <p class="ax-eyebrow">{% include 'partials/brand_logo.html' %}</p>
           <h1 id="ax-login-title" class="ax-title">Bienvenido de nuevo</h1>
           <p class="ax-subtitle">Ingresa para descubrir, pedir y disfrutar.</p>
           <form class="ax-form" method="post" action="{{ url_for('auth.login_submit') }}" novalidate>
