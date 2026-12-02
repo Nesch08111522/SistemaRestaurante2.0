@@ -1,0 +1,50 @@
+/* Conversation layout scoped to the dedicated assistant. */
+.workspace-copilot .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.workspace-copilot .copilot-chat{height:min(720px,78dvh);min-height:420px}
+.workspace-copilot .copilot-chat-head{flex:none;padding:12px 16px}
+.workspace-copilot .copilot-chat-head .ws-button{font-size:12px;min-height:40px;box-shadow:none}
+.workspace-copilot .copilot-conversation{display:flex;flex-direction:column;gap:20px;min-height:0;max-height:none;flex:1;overscroll-behavior:contain;overflow-x:hidden;padding:20px 16px;scroll-padding:16px}
+.workspace-copilot .copilot-turn{flex:none;max-width:94%;overflow-wrap:anywhere;box-shadow:none}
+.workspace-copilot .copilot-turn.user{align-self:flex-end;border-radius:18px 18px 4px 18px;max-width:88%}
+html body.workspace-copilot .copilot-turn.assistant{align-self:flex-start;border:0;background:transparent;padding:4px 0;max-width:100%;width:100%}
+.workspace-copilot .copilot-turn p{font-size:14px;line-height:1.7}
+.workspace-copilot .copilot-turn strong{letter-spacing:.04em}
+.workspace-copilot .copilot-composer{flex:none;padding:10px 12px max(10px,env(safe-area-inset-bottom));position:relative}
+.workspace-copilot .copilot-composer textarea{display:block;min-height:44px;max-height:112px;resize:none;font-size:16px;line-height:1.5;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--panel);margin-bottom:8px}
+.workspace-copilot .copilot-composer textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.workspace-copilot .copilot-controls{gap:6px;flex-wrap:wrap}
+.workspace-copilot .copilot-controls .ws-button,.copilot-audio-options summary{min-height:40px;font-size:12px}
+.workspace-copilot #copilot-send{margin-left:auto}
+.workspace-copilot #copilot-voice-stop:disabled,.workspace-copilot #copilot-audio-stop:disabled{display:none}
+.workspace-copilot #copilot-wave{display:none}
+.workspace-copilot .copilot-composer:has(#copilot-voice[aria-pressed="true"]) #copilot-wave{display:block}
+.workspace-copilot #copilot-partial:empty{display:none}
+.workspace-copilot .copilot-composer [role=status]{font-size:11px;line-height:1.4;margin:6px 2px 0;min-height:0}
+.copilot-audio-options summary{display:flex;align-items:center;padding:8px 12px;cursor:pointer;color:var(--muted);border:1px solid var(--line);border-radius:11px}
+.copilot-audio-options>div{position:absolute;z-index:3;bottom:100%;left:12px;display:grid;gap:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--shadow);max-width:calc(100% - 24px)}
+.copilot-audio-options .copilot-read{display:flex;align-items:center;gap:8px;min-height:32px;font-size:13px}
+.copilot-loading p{color:var(--muted);display:flex;align-items:center;gap:10px}
+.copilot-loading p::before{content:"";width:14px;height:14px;flex:none;border:2px solid var(--line);border-top-color:var(--teal);border-radius:50%;animation:copilot-spin .8s linear infinite}
+.copilot-error p{color:var(--theme-danger,var(--text))}
+@keyframes copilot-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.copilot-loading p::before{animation:none}}
+@media(max-width:850px){
+ .workspace-copilot .ws-main{height:var(--copilot-viewport,100dvh);display:flex;flex-direction:column;overflow:hidden}
+ .workspace-copilot .ws-topbar{position:relative;flex:none;padding:8px 10px;min-height:60px;gap:8px;flex-wrap:nowrap}
+ .workspace-copilot .ws-top-left{gap:8px;flex:1;min-width:0}
+ .workspace-copilot .ws-top-left small{display:none}
+ .workspace-copilot .ws-top-actions{width:auto;gap:7px;margin-left:0}
+ .workspace-copilot .ws-avatar,.workspace-copilot .ws-user-name{display:none}
+ .workspace-copilot .ws-return{font-size:0;gap:0;min-height:40px;padding:8px 10px;flex:none}
+ .workspace-copilot .ws-return::after{content:"Volver";font-size:12px}
+ .workspace-copilot .ws-return span{font-size:14px;margin-right:5px}
+ .workspace-copilot .ws-content{flex:1;min-height:0;width:100%;padding:0;max-width:none;overflow:hidden}
+ .workspace-copilot .copilot-shell{height:100%;padding:0;display:flex;flex-direction:column}
+ .workspace-copilot .copilot-hero,.workspace-copilot .copilot-side{display:none}
+ .workspace-copilot .copilot-layout{flex:1;min-height:0;display:flex}
+ .workspace-copilot .copilot-chat{flex:1;height:auto;min-height:0;border:0;border-radius:0;box-shadow:none}
+ .workspace-copilot .copilot-chat-head small{font-size:10px;max-width:180px}
+ .workspace-copilot .copilot-conversation{padding:16px 14px}
+ .workspace-copilot .copilot-proposal{flex:none;max-height:30dvh;overflow:auto;margin:0;border-radius:0;padding:12px}
+ .workspace-copilot .copilot-restaurants{grid-template-columns:1fr}
+}

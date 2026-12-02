@@ -1,22 +1,22 @@
 {% extends "workspace/base.html" %}
 {% block title %}SmartResto Copilot{% endblock %}
 {% block section %}Asistente{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/copilot-voice.css') }}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/copilot-voice.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/copilot-chat.css', v='20261202-chat1') }}">{% endblock %}
 {% block content %}
 {% set voice_allowed = session.get('user_id') and (current_user or {}).get('role') in ('diner', 'admin', 'business_owner', 'business_admin') %}
 <section class="copilot-shell">
 <header class="copilot-hero"><span class="copilot-orb" aria-hidden="true">✦</span><div><span class="ws-eyebrow">ASISTENTE DE IA</span><h1>SmartResto Copilot</h1>
 <p>{{ "Habla o escribe." if voice_allowed else "Escribe tu consulta." }} Recibirás orientación y siempre confirmarás cualquier cambio.</p></div><span class="ws-badge good">● Sesión privada</span></header>
 <div class="copilot-layout"><section class="copilot-chat ws-card" aria-label="Conversación con SmartResto Copilot">
-<div class="copilot-chat-head"><div><strong>Copilot</strong><small>Respuestas basadas en la información disponible</small></div><span class="copilot-status-dot" aria-hidden="true"></span></div>
-<div id="copilot-conversation" class="copilot-conversation" aria-live="polite" hidden></div>
+<div class="copilot-chat-head"><div><strong>Copilot</strong><small>Respuestas basadas en la información disponible</small></div><button id="copilot-new" class="ws-button" type="button" aria-label="Empezar nueva conversación">＋ Nuevo chat</button></div>
+<div id="copilot-conversation" class="copilot-conversation" role="log" aria-label="Mensajes" aria-live="polite" aria-relevant="additions" hidden></div>
 <div class="copilot-empty" id="copilot-empty"><span aria-hidden="true">✦</span><p>¿Qué necesitas resolver hoy?</p><small>Prueba: «Recomiéndame restaurantes criollos en Trujillo»</small></div>
 <form id="copilot-question" class="copilot-composer" data-username="{{ (current_user or {}).get('name') or (current_user or {}).get('username') or '' }}"><label class="sr-only" for="copilot-message">Tu consulta</label>
-<textarea id="copilot-message" name="message" maxlength="1000" placeholder="{{ 'Escribe o dicta tu consulta…' if voice_allowed else 'Escribe tu consulta…' }}" required></textarea>
+<textarea id="copilot-message" name="message" rows="1" maxlength="1000" placeholder="{{ 'Escribe o dicta tu consulta…' if voice_allowed else 'Escribe tu consulta…' }}" required></textarea>
 <div class="copilot-controls">{% if voice_allowed %}<button id="copilot-voice" class="ws-button" type="button" aria-pressed="false"><span aria-hidden="true">◉</span> Dictar</button>
 <button id="copilot-voice-stop" class="ws-button" type="button" disabled>Detener y enviar</button>
-<label class="copilot-read"><input id="copilot-read" type="checkbox"> Leer la respuesta</label><button id="copilot-audio-stop" class="copilot-audio-stop" type="button" disabled>Detener audio</button>
-{% endif %}<button class="ws-button primary" type="submit">Enviar <span aria-hidden="true">↑</span></button></div>{% if voice_allowed %}<canvas id="copilot-wave" width="300" height="28" aria-hidden="true"></canvas><span id="copilot-partial"></span>{% endif %}<p id="copilot-status" role="status"></p></form><div class="ws-actions copilot-footer"><button id="copilot-new" class="ws-button" type="button">Nueva conversación</button>{% if voice_allowed %}<button id="copilot-audio-pause" class="ws-button" type="button">Pausar / continuar audio</button>{% endif %}</div></section>
+<details class="copilot-audio-options"><summary>Audio</summary><div><label class="copilot-read"><input id="copilot-read" type="checkbox"> Leer la respuesta</label><button id="copilot-audio-stop" class="copilot-audio-stop" type="button" disabled>Detener audio</button><button id="copilot-audio-pause" class="ws-button" type="button">Pausar / continuar audio</button></div></details>
+{% endif %}<button id="copilot-send" class="ws-button primary" type="submit" aria-label="Enviar mensaje">Enviar <span aria-hidden="true">↑</span></button></div>{% if voice_allowed %}<canvas id="copilot-wave" width="300" height="28" aria-hidden="true"></canvas><span id="copilot-partial"></span>{% endif %}<p id="copilot-status" role="status"></p></form></section>
 <aside class="copilot-side"><section class="ws-card copilot-starters"><span class="ws-eyebrow">EMPIEZA POR AQUÍ</span><h2>Consultas rápidas</h2><button type="button" data-copilot-prompt="Recomiéndame restaurantes"><span>⌕</span> Descubrir restaurantes</button><button type="button" data-copilot-prompt="Recomiéndame restaurantes hasta 30 soles"><span>S/</span> Comer por menos de S/ 30</button><button type="button" data-copilot-prompt="Resume los platos disponibles y sus precios."><span>☷</span> Ver mi carta</button><button type="button" data-copilot-prompt="¿Qué platos no tienen descripción y conviene completar?"><span>✦</span> Mejorar mi carta</button><button type="button" data-copilot-prompt="Propón un texto promocional breve para mi negocio."><span>↗</span> Crear promoción</button></section><section class="ws-card"><span class="ws-eyebrow">CÓMO FUNCIONA</span><ol class="copilot-steps"><li><b>1</b> {{ "Dicta o escribe tu consulta." if voice_allowed else "Escribe tu consulta." }}</li><li><b>2</b> Revisa la respuesta sugerida.</li><li><b>3</b> Confirma cualquier cambio.</li></ol></section>{% if voice_allowed %}<section class="ws-card copilot-privacy"><span aria-hidden="true">⌁</span><p>Pulsa “Dictar” para autorizar el micrófono. Tu consulta se envía tras 2 segundos de silencio. Di “terminar conversación” o pulsa “Detener y enviar” para terminar. El navegador puede usar un servicio externo de transcripción. Requiere HTTPS o localhost. Las propuestas siempre requieren confirmación manual.</p></section>{% endif %}</aside></div>
 <section id="copilot-proposal" class="ws-card copilot-proposal" hidden aria-live="polite">
 <span class="ws-eyebrow">REVISIÓN REQUERIDA</span><h2>Propuesta pendiente</h2><p id="copilot-proposal-text"></p>
@@ -25,4 +25,4 @@
 </section>
 </section>
 {% endblock %}
-{% block scripts %}{% if session.get('user_id') and (current_user or {}).get('role') in ('diner', 'admin', 'business_owner', 'business_admin') %}<script defer src="{{ url_for('static', filename='js/copilot-voice.js') }}"></script>{% endif %}<script defer src="{{ url_for('static', filename='js/copilot.js') }}"></script>{% endblock %}
+{% block scripts %}{% if session.get('user_id') and (current_user or {}).get('role') in ('diner', 'admin', 'business_owner', 'business_admin') %}<script defer src="{{ url_for('static', filename='js/copilot-voice.js') }}"></script>{% endif %}<script defer src="{{ url_for('static', filename='js/copilot.js', v='20261202-chat1') }}"></script>{% endblock %}
