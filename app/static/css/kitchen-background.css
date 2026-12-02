@@ -1,0 +1,36 @@
+/* Shared decorative background for public and workspace screens. */
+:root:is([data-theme="light"], [data-theme="dark"]) {
+  --kitchen-pattern: url("../img/kitchen-doodles.svg?v=20261201-3");
+  --kitchen-pattern-size: 760px 640px;
+}
+:root[data-theme="dark"] {
+  --kitchen-pattern: url("../img/kitchen-doodles-dark.svg?v=20261201-1");
+}
+:root:is([data-theme="light"], [data-theme="dark"]) :is(#main-content, #workspace-content) {
+  background-image: var(--kitchen-pattern);
+  background-repeat: round repeat;
+  background-size: var(--kitchen-pattern-size);
+  background-position: center 8px;
+}
+/* A single canvas continues through the introductory sections. */
+:root:is([data-theme="light"], [data-theme="dark"]) .sr-public-site #main-content .page-hero {
+  background: transparent;
+}
+/* Let the shared canvas show through outer page wrappers. Cards retain their surfaces. */
+:root:is([data-theme="light"], [data-theme="dark"]) #main-content :is(.forest-shell, .market-page, .discover-page, .discovery-page, .m3d, .bp-page) {
+  background-color: transparent;
+  background-image: none;
+}
+/* Authentication has a separate, full-height canvas. */
+:root:is([data-theme="light"], [data-theme="dark"]) #main-content :is(.ax-stage, .ax-forms) {
+  background-image: var(--kitchen-pattern);
+  background-repeat: repeat;
+  background-size: var(--kitchen-pattern-size);
+  background-position: center 8px;
+}
+@media (max-width: 640px) {
+  :root:is([data-theme="light"], [data-theme="dark"]) { --kitchen-pattern-size: 608px 512px; }
+}
+@media print {
+  :root:is([data-theme="light"], [data-theme="dark"]) { --kitchen-pattern: none; }
+}

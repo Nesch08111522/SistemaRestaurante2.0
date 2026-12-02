@@ -80,7 +80,7 @@
    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth-login.css', v='20261201-auth-responsive-v5') }}" />
 
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/content-theme.css', v='20261125-theme2') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/content-theme.css', v='20261201-kitchen-all1') }}" />
 
   <!-- =====================================================
        SEO Y METADATOS
@@ -116,26 +116,10 @@
        AJUSTES VISUALES
   ====================================================== -->
 
-  <style>
-    /* Se deshabilitan animaciones decorativas. */
-    html {
-      scroll-behavior: auto !important;
-    }
 
-    .ax-stage,
-    .ax-stage *,
-    .forest-hero *,
-    .forest-card {
-      animation: none !important;
-      transition: none !important;
-    }
 
-    /* Los indicadores de carga mantienen su animación. */
-    .ax-stage .ax-spinner {
-      animation: ax-spin .8s linear infinite !important;
-    }
-  </style>
-
+<link rel="stylesheet" href="{{ url_for('static', filename='css/visual-accessibility.css', v='20261201-scrollbar') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/kitchen-background.css', v='20261201-both-themes3') }}">
 </head>
 
 <body
@@ -315,5 +299,6 @@
     });
 })();
 </script>
+{% include 'partials/visual_accessibility.html' %}
 </body>
 </html>

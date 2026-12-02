@@ -62,3 +62,34 @@ html[data-theme="dark"] body.workspace{--bg:#17211e;--panel:#202b28;--panel2:#25
   .ws-sidebar-collapsed .ws-footer-icon{display:block;font-size:21px;line-height:1}
 }
 @media(prefers-reduced-motion:reduce){.ws-layout{transition:none}}
+
+/* Light workspace: pair foregrounds with their actual button/banner surfaces. */
+html[data-theme="light"] body.workspace .ws-button.primary {
+  background: #17533f;
+  border-color: #17533f;
+  color: #ffffff;
+}
+html[data-theme="light"] body.workspace .ws-button.primary:hover {
+  background: #123f31;
+  border-color: #123f31;
+}
+html[data-theme="light"] body.workspace .ws-welcome h1 {
+  color: #f4faf7;
+}
+html[data-theme="light"] body.workspace .ws-welcome :is(.ws-eyebrow, em) {
+  color: #9de5c2;
+}
+html[data-theme="light"] body.workspace .ws-welcome .ws-button.primary {
+  background: #9de5c2;
+  border-color: #9de5c2;
+  color: #10241b;
+}
+html[data-theme="light"] body.workspace .ws-welcome .ws-button.primary:hover {
+  background: #b8efd5;
+  border-color: #b8efd5;
+}
+html[data-theme="light"] body.workspace .ws-badge.good {
+  color: var(--theme-success);
+  background: var(--theme-success-bg);
+  border-color: currentColor;
+}

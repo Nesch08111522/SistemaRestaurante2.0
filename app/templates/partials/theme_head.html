@@ -4,9 +4,13 @@
   var theme = 'dark';
   try { if (localStorage.getItem('theme') === 'light') theme = 'light'; } catch (_) {}
   document.documentElement.dataset.theme = theme;
+  try {
+    document.documentElement.dataset.vision = localStorage.getItem('sr-vision') === 'accessible' ? 'accessible' : 'standard';
+    document.documentElement.dataset.motion = localStorage.getItem('sr-motion') === 'reduce' ? 'reduce' : 'system';
+  } catch (_) {}
   document.documentElement.style.colorScheme = theme;
 })();
 </script>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/theme-tokens.css', v='20261125-theme2') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/responsive-tokens.css', v='20261125-theme2') }}">
-<script defer src="{{ url_for('static', filename='js/theme.js', v='20261125-theme2') }}"></script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/theme-tokens.css', v='20261201-theme-reveal3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/responsive-tokens.css', v='20261201-theme-reveal3') }}">
+<script defer src="{{ url_for('static', filename='js/theme.js', v='20261201-theme-reveal3') }}"></script>
