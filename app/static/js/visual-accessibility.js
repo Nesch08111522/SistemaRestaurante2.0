@@ -17,6 +17,9 @@
     try { localStorage.setItem(key, value); feedback.textContent = 'Preferencias guardadas.'; }
     catch (_) { feedback.textContent = 'Aplicado. Este navegador no permite guardar las preferencias.'; }
   }
+  // Give the workspace control its own row instead of covering sidebar actions.
+  const navigation = document.querySelector('.ws-nav');
+  if (navigation) navigation.append(open);
   open.hidden = false;
   open.addEventListener('click', () => { sync(); feedback.textContent = ''; dialog.showModal(); });
   dialog.addEventListener('close', () => open.focus());

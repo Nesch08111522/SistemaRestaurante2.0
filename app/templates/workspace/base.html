@@ -8,7 +8,7 @@
   <title>{% block title %}Mi espacio{% endblock %} · SmartResto</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">
   {% block head %}{% endblock %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/visual-accessibility.css', v='20261201-visual1') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/visual-accessibility.css', v='20261201-scrollbar') }}">
 </head>
 {% set user = current_user or {} %}
 <body class="workspace workspace-{{ user.get('role','guest') }}">

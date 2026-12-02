@@ -88,3 +88,25 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 html[data-theme="light"] #ax-stage { --ax-muted: var(--theme-muted); }
 html[data-theme="light"] #ax-stage .ax-control input::placeholder { color: var(--theme-muted); opacity: 1; }
 .sr-visual-check small { font-weight: 400; }
+
+/* Accessibility is a regular navigation row inside the workspace. */
+.ws-nav .sr-visual-open {
+  position: static; inset: auto; z-index: auto; box-sizing: border-box;
+  width: 100%; min-height: 44px; margin: 3px 0; padding: 9px 10px;
+  gap: 11px; border: 0; border-radius: 10px; box-shadow: none;
+  background: transparent; color: var(--theme-text); text-align: left;
+  line-height: 1.5;
+  font-family: inherit; font-size: 12px; font-weight: 600;
+}
+.ws-nav .sr-visual-open > [aria-hidden] {
+  display: inline-grid; place-items: center; width: 18px; flex-shrink: 0;
+}
+.ws-nav .sr-visual-open:hover { background: var(--theme-elevated); }
+@media (min-width: 1101px) {
+  .ws-sidebar-collapsed .sr-visual-open { justify-content: center; }
+  .ws-sidebar-collapsed .sr-visual-label { display: none; }
+}
+
+/* Hide the page scrollbar while preserving native scrolling. */
+html, body { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; }
