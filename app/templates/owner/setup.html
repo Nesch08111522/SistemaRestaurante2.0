@@ -5,6 +5,7 @@
 {% macro field(name,label,type='text',required=false,placeholder='',max=120) %}<div class="ws-field"><label for="{{ name }}">{{ label }}{{ ' *' if required else '' }}</label><input id="{{ name }}" name="{{ name }}" type="{{ type }}" value="{{ values.get(name,'') }}" maxlength="{{ max }}" placeholder="{{ placeholder }}" {% if required %}required{% endif %} {% if type=='number' %}step="any"{% endif %}></div>{% endmacro %}
 {% block content %}
 <header class="ws-welcome registration-hero"><span class="ws-eyebrow">TU NEGOCIO EN SMARTRESTO</span><h1>{{ 'Haz que tu negocio destaque.' if restaurant else 'Tu próximo capítulo empieza aquí.' }}</h1><p>Presenta tu restaurante, define cómo atiendes y comparte lo que hace especial a tu cocina.</p><div class="ws-actions"><span class="ws-badge">01 · Identidad</span><span class="ws-badge">02 · Ubicación</span><span class="ws-badge">03 · Presentación</span></div></header>
+{% if restaurant %}<p class="ws-notice">Si cambias el nombre del restaurante, volverá a Moderación y dejará de estar publicado hasta recibir una nueva aprobación.</p>{% endif %}
 {% include 'owner/document_import.html' %}
 <div class="registration-layout">
 <form id="business-registration" class="ws-form" method="post" action="{{ url_for('owner.edit_restaurant',restaurant_id=restaurant.id_restaurante) if restaurant else url_for('owner.create_business') if new_company else url_for('owner.create_restaurant') }}">
