@@ -1,0 +1,14 @@
+<div class="sr-visual-access">
+  <button class="sr-visual-open" type="button" aria-haspopup="dialog" aria-controls="sr-visual-dialog" hidden><span aria-hidden="true">◐</span> Accesibilidad</button>
+  <dialog id="sr-visual-dialog" aria-labelledby="sr-visual-title" aria-describedby="sr-visual-description">
+    <form method="dialog" class="sr-visual-heading"><h2 id="sr-visual-title">A tu manera</h2><button aria-label="Cerrar ajustes visuales" class="sr-visual-close">✕</button></form>
+    <p id="sr-visual-description">Ajusta la apariencia para leer y navegar con comodidad. Tus preferencias se mantienen en este navegador.</p>
+    <label class="sr-visual-field" for="sr-visual-theme">Apariencia<select id="sr-visual-theme"><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
+    <label class="sr-visual-check"><input id="sr-visual-colors" type="checkbox"><span><strong>Colores distinguibles</strong><small>Paleta azul, ámbar y violeta para reducir la dependencia del rojo y verde. Los estados conservan sus etiquetas.</small></span></label>
+    <label class="sr-visual-check"><input id="sr-visual-motion" type="checkbox"><span><strong>Reducir movimiento</strong><small>Desactiva las animaciones decorativas. También respetamos la preferencia de tu dispositivo.</small></span></label>
+    <p class="sr-visual-preview"><span>✓ Confirmación</span><span>! Atención</span><span>× Error</span></p>
+    <p class="sr-visual-feedback" role="status" aria-live="polite"></p>
+    <form method="dialog"><button class="sr-visual-done">Listo</button></form>
+  </dialog>
+</div>
+<script defer src="{{ url_for('static', filename='js/visual-accessibility.js', v='20261201-visual1') }}"></script>

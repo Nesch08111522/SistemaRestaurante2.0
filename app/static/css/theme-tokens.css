@@ -40,7 +40,7 @@
   --theme-surface: #ffffff;
   --theme-elevated: #e6ecef;
   --theme-text: #17392f;
-  --theme-muted: #6e8178;
+  --theme-muted: #52665c;
   --theme-border: #d3dbd0;
   --theme-accent: #17533f;
   --theme-accent-bg: #dcece5;
@@ -67,3 +67,72 @@
   color-scheme: light;
 }
 :root { --theme-photo-bg:#111; --theme-photo-text:#fff; --theme-photo-rgb:0 0 0; --theme-promo-bg:#a34813; }
+
+/* Compact theme control shared by the public header and workspace. */
+body button[data-theme-toggle] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+  gap: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+body button[data-theme-toggle] [data-theme-label] { display: none; }
+body button[data-theme-toggle] [data-theme-icon] {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+body button[data-theme-toggle] svg { width: 100%; height: 100%; overflow: visible; }
+body button[data-theme-toggle] .theme-sun,
+body button[data-theme-toggle] .theme-moon {
+  transform-origin: 12px 12px;
+  transition: transform .4s cubic-bezier(.22, 1, .36, 1), opacity .25s ease;
+}
+body button[data-theme-toggle] .theme-sun { opacity: 1; transform: rotate(0) scale(1); }
+body button[data-theme-toggle] .theme-moon { opacity: 0; transform: rotate(-65deg) scale(.4); }
+[data-theme="light"] body button[data-theme-toggle] .theme-sun { opacity: 0; transform: rotate(90deg) scale(.4); }
+[data-theme="light"] body button[data-theme-toggle] .theme-moon { opacity: 1; transform: rotate(0) scale(1); }
+@media (hover: hover) {
+  body button[data-theme-toggle]:hover { transform: translateY(-2px); box-shadow: 0 3px 10px var(--theme-shadow); }
+}
+body button[data-theme-toggle]:active { transform: scale(.92); }
+body button[data-theme-toggle]:focus-visible { outline: 2px solid var(--theme-focus); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  body button[data-theme-toggle],
+  body button[data-theme-toggle] .theme-sun,
+  body button[data-theme-toggle] .theme-moon { transition: none; }
+  body button[data-theme-toggle]:hover,
+  body button[data-theme-toggle]:active { transform: none; }
+}
+
+/* Reveal the new palette from the theme button without moving page content. */
+html.theme-revealing::view-transition-old(root),
+html.theme-revealing::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+html.theme-revealing::view-transition-old(root) { z-index: 1; }
+html.theme-revealing::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-circle-reveal 650ms cubic-bezier(.22, 1, .36, 1) both;
+}
+html.theme-revealing::view-transition-group(root) { animation: none; }
+html.theme-revealing::view-transition { pointer-events: none; }
+@keyframes theme-circle-reveal {
+  from { clip-path: circle(0 at var(--theme-reveal-x) var(--theme-reveal-y)); }
+  to { clip-path: circle(var(--theme-reveal-radius) at var(--theme-reveal-x) var(--theme-reveal-y)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.theme-revealing::view-transition-new(root) { animation: none; }
+}
+html[data-motion="reduce"].theme-revealing::view-transition-new(root) { animation: none; }

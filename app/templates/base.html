@@ -116,26 +116,9 @@
        AJUSTES VISUALES
   ====================================================== -->
 
-  <style>
-    /* Se deshabilitan animaciones decorativas. */
-    html {
-      scroll-behavior: auto !important;
-    }
 
-    .ax-stage,
-    .ax-stage *,
-    .forest-hero *,
-    .forest-card {
-      animation: none !important;
-      transition: none !important;
-    }
 
-    /* Los indicadores de carga mantienen su animación. */
-    .ax-stage .ax-spinner {
-      animation: ax-spin .8s linear infinite !important;
-    }
-  </style>
-
+<link rel="stylesheet" href="{{ url_for('static', filename='css/visual-accessibility.css', v='20261201-visual1') }}">
 </head>
 
 <body
@@ -315,5 +298,6 @@
     });
 })();
 </script>
+{% include 'partials/visual_accessibility.html' %}
 </body>
 </html>
