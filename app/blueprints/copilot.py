@@ -65,7 +65,7 @@ def _admin_grounded_reply(message, platform):
         char for char in unicodedata.normalize("NFD", message.lower())
         if unicodedata.category(char) != "Mn"
     )
-    if not any(word in normalized for word in ("moderacion", "pendiente", "incidencia", "administr", "guia")):
+    if not any(word in normalized for word in ("moderacion", "moderar", "pendiente", "incidencia", "administr", "guia", "aprobar", "rechazar", "suspender", "revision")):
         return None
     queue = platform["moderation_queue"]
     count = platform["moderation_pending_count"]
@@ -79,7 +79,10 @@ def _admin_grounded_reply(message, platform):
     else:
         pending = "No hay restaurantes pendientes de moderación en la cola actual."
     states = ", ".join(f"{state}: {amount}" for state, amount in sorted(platform["companies"]["by_state"].items())) or "sin datos"
-    return f"{pending} Empresas registradas: {platform['companies']['total']} ({states}). {incidents} Puedes revisar cada restaurante y aprobarlo manualmente; el Copilot no publica cambios por sí solo."
+    advice = "Revisa identidad, datos del negocio y contenido antes de decidir. En Moderación puedes abrir la cola y aprobar manualmente los casos que cumplan los requisitos."
+    if any(word in normalized for word in ('rechaz', 'suspend')):
+        advice += " Para rechazos o suspensiones, verifica los controles disponibles y documenta el motivo; esta respuesta no aplica ninguna acción."
+    return f"{pending} Empresas registradas: {platform['companies']['total']} ({states}). {incidents} {advice} El Copilot no publica cambios por sí solo."
 
 
 def _proposal(value, *, allowed_ids):
@@ -116,7 +119,7 @@ def chat():
     from app.ai.client import call_json
 
     data = request.get_json(silent=True)
-    if not isinstance(data, dict) or "message" not in data or set(data) - {"message", "history"}:
+    if not isinstance(data, dict) or "message" not in data or set(data) - {"message", "history", "location"}:
         return jsonify(success=False, error="Envía un mensaje válido."), 400
     message = data["message"]
     if not isinstance(message, str) or not message.strip() or len(message) > 1000:
@@ -127,10 +130,35 @@ def chat():
                    or t.get("role") not in ("user", "assistant")
                    or not isinstance(t.get("content"), str) or len(t["content"]) > 1500 for t in history)):
         return jsonify(success=False, error="Historial inválido."), 400
-    from app.services.copilot_discovery import wants_restaurants, recommend_restaurants
-    if wants_restaurants(message, history):
-        return jsonify(recommend_restaurants(message, history))
+    origin = None
+    if 'location' in data and data['location'] is not None:
+        try:
+            loc = data['location']
+            if not isinstance(loc, dict) or set(loc) != {'latitud', 'longitud'} or any(isinstance(loc[k], bool) for k in loc):
+                raise ValueError
+            origin = (float(loc['latitud']), float(loc['longitud']))
+            if not (-90 <= origin[0] <= 90 and -180 <= origin[1] <= 180):
+                raise ValueError
+        except (TypeError, ValueError, KeyError):
+            return jsonify(success=False, error='Ubicación inválida.'), 400
     user = actor()
+    from app.services.copilot_discovery import wants_restaurants, recommend_restaurants, normalized
+    import re
+    message_text = normalized(message)
+    personal_location = bool(re.search(r'(?:mi ubicacion|donde (?:estoy|me encuentro)|ubicacion actual)', message_text))
+    also_restaurants = bool(re.search(r'\b(restaurantes?|chifas?|lugares|comer|platos?)\b', message_text))
+    location_reply = (f'Tu navegador indica una ubicación aproximada: latitud {origin[0]:.5f}, longitud {origin[1]:.5f}. No dispongo de una dirección o distrito verificados.' if origin else 'No recibí tu ubicación. Permite el acceso a la ubicación del navegador para poder consultarla.')
+    if personal_location and not also_restaurants:
+        return jsonify(success=True, reply=location_reply, source='browser_location', restaurants=[])
+    if user['role'] == 'admin' and any(word in unicodedata.normalize('NFD', message.lower()).encode('ascii', 'ignore').decode() for word in ('moderacion', 'moderar', 'pendiente', 'incidencia', 'aprobar', 'rechazar', 'suspender')):
+        grounded = _admin_grounded_reply(message, _admin_context())
+        if grounded:
+            return jsonify(success=True, reply=grounded, source='platform_moderation')
+    if wants_restaurants(message, history):
+        result = recommend_restaurants(message, history, origin)
+        if personal_location and result.get('success'):
+            result['reply'] = location_reply + '\n\n' + result['reply']
+        return jsonify(result)
     businesses = _businesses_for(user)
     allowed_ids = {item["id_restaurante"] for item in businesses if item.get("id_restaurante")}
     context = {

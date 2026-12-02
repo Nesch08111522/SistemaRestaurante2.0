@@ -86,3 +86,166 @@ def test_copilot_budget_uses_available_dish_price(app, data, catalogue, monkeypa
     assert response.json['source'] == 'public_dish_catalog'
     assert response.json['restaurants'][0]['name'] == 'Mar Azul'
     assert response.json['restaurants'][0]['dish_price'] == '28'
+
+
+@pytest.mark.parametrize('role', ['diner', 'business_owner', 'manager', 'kitchen', 'admin'])
+def test_all_roles_can_find_dishes_and_real_address(app, data, catalogue, monkeypatch, role):
+    from app.repositories.platos import PlatosRepository
+    data[0]['rol'] = role
+    catalogue[1].update(direccion='Av. Mar 123', latitud=-8.11, longitud=-79.03)
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 11, 'id_restaurante': 2, 'restaurante_nombre': 'Mar Azul', 'nombre': 'Ceviche', 'precio': 28, 'categoria': 'Mariscos'},
+    ])
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'Quiero ceviche cerca', 'location': {'latitud': -8.11, 'longitud': -79.03}})
+    assert response.status_code == 200
+    assert response.json['restaurants'][0]['dish'] == 'Ceviche'
+    assert response.json['restaurants'][0]['address'] == 'Av. Mar 123'
+    assert response.json['restaurants'][0]['distance_km'] == 0
+
+
+def test_copilot_near_without_location_never_claims_proximity(app, data, catalogue, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 11, 'id_restaurante': 2, 'restaurante_nombre': 'Mar Azul', 'nombre': 'Ceviche', 'precio': 28, 'categoria': 'Mariscos'},
+    ])
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'Quiero ceviche cerca'})
+    assert 'No recibí tu ubicación' in response.json['reply']
+
+
+def test_copilot_rejects_invalid_coordinates(app, data):
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'Restaurantes cerca', 'location': {'latitud': 999, 'longitud': 0}})
+    assert response.status_code == 400
+
+
+def test_criollo_names_real_dish_at_marine_restaurant(app, data, catalogue, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 11, 'id_restaurante': 2, 'restaurante_nombre': 'Mar Azul', 'nombre': 'Ají de gallina', 'descripcion': 'Pollo con arroz', 'precio': 28},
+    ])
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'Recomiéndame comida criolla'})
+    assert response.json['restaurants'][0]['dish'] == 'Ají de gallina'
+    assert 'plato criollo' in response.json['reply']
+    assert 'más de un tipo de cocina' in response.json['reply']
+
+
+def test_marine_does_not_recommend_chifa_without_marine_dish(app, data, catalogue, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    catalogue.append(dict(id_restaurante=6, nombre='Chifa Gran Mar', estado_publicacion='published', estado='active', tipo_cocina='Chifa'))
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 15, 'id_restaurante': 6, 'restaurante_nombre': 'Chifa Gran Mar', 'nombre': 'Arroz chaufa de pollo', 'categoria': 'Chifa', 'precio': 25},
+    ])
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'Recomiéndame comida marina'})
+    assert response.json['restaurants'] == []
+    assert 'No encontré' in response.json['reply']
+
+
+def test_fresh_restaurant_request_does_not_inherit_old_cuisine(app, data, catalogue):
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'restaurantes de comida criolla', 'history': [
+        {'role': 'user', 'content': 'Recomienda chifas'}, {'role': 'assistant', 'content': 'Aquí tienes opciones.'}]})
+    assert response.json['filters']['cuisine'] == 'crioll'
+    assert [row['name'] for row in response.json['restaurants']] == ['Sazón de Trujillo', 'Criollo de Lima']
+    assert all('dish' not in row for row in response.json['restaurants'])
+
+
+def test_asking_my_location_is_not_a_dish_recommendation(app, data, catalogue):
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'qpuedes decirme mi ubicación', 'history': [
+        {'role': 'user', 'content': 'restaurantes de comida criolla'}, {'role': 'assistant', 'content': 'Opciones.'}],
+        'location': {'latitud': -8.11, 'longitud': -79.03}})
+    assert response.json['source'] == 'browser_location'
+    assert response.json['restaurants'] == []
+    assert '-8.11000' in response.json['reply']
+    assert 'dirección o distrito verificados' in response.json['reply']
+
+
+def test_fresh_nearby_restaurants_reset_history_and_order_by_distance(app, data, catalogue):
+    catalogue[0].update(latitud=-8.12, longitud=-79.03)
+    catalogue[1].update(latitud=-8.11, longitud=-79.03)
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'puedes decirme donde estoy? que restaurantes hay cerca mio?',
+        'history': [{'role': 'user', 'content': 'restaurantes de comida criolla'}],
+        'location': {'latitud': -8.11, 'longitud': -79.03}})
+    assert response.json['filters']['cuisine'] == ''
+    assert response.json['restaurants'][0]['name'] == 'Mar Azul'
+    assert response.json['restaurants'][0]['distance_km'] == 0
+    assert 'ubicación aproximada' in response.json['reply']
+
+
+@pytest.mark.parametrize('budget,expected', [(30, {'Arroz blanco', 'Papa a la huancaína'}), (50, {'Arroz blanco', 'Papa a la huancaína', 'Lomo saltado'}), (90, {'Arroz blanco', 'Papa a la huancaína', 'Lomo saltado', 'Pescado especial'})])
+def test_budget_recommends_multiple_real_dishes_per_restaurant(app, data, catalogue, monkeypatch, budget, expected):
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 1, 'id_restaurante': 1, 'restaurante_nombre': 'Sazón de Trujillo', 'nombre': 'Arroz blanco', 'categoria': 'Guarnición', 'precio': 7},
+        {'id_plato': 2, 'id_restaurante': 1, 'restaurante_nombre': 'Sazón de Trujillo', 'nombre': 'Papa a la huancaína', 'precio': 18},
+        {'id_plato': 3, 'id_restaurante': 1, 'restaurante_nombre': 'Sazón de Trujillo', 'nombre': 'Lomo saltado', 'precio': 45},
+        {'id_plato': 4, 'id_restaurante': 2, 'restaurante_nombre': 'Mar Azul', 'nombre': 'Pescado especial', 'precio': 80},
+    ])
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': f'comidas y platos con un presupuesto de {budget} soles'})
+    assert response.status_code == 200
+    assert {card['dish'] for card in response.json['restaurants']} == expected
+    assert response.json['filters']['max_price'] == str(budget)
+    assert response.json['restaurants'][0]['dish'] != 'Arroz blanco'
+    assert f'hasta S/ {budget}' in response.json['reply']
+
+
+def test_con_soles_and_followup_budget_prioritize_meals_and_multiple_restaurants(app, data, catalogue, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 1, 'id_restaurante': 1, 'nombre': 'Arroz blanco', 'categoria': 'Guarnición', 'precio': 7},
+        {'id_plato': 2, 'id_restaurante': 1, 'nombre': 'Té jazmín', 'categoria': 'Bebidas', 'precio': 10},
+        {'id_plato': 3, 'id_restaurante': 1, 'nombre': 'Lomo saltado', 'categoria': 'Plato principal', 'precio': 45},
+        {'id_plato': 4, 'id_restaurante': 2, 'nombre': 'Ceviche', 'categoria': 'Plato principal', 'precio': 40},
+        {'id_plato': 5, 'id_restaurante': 1, 'nombre': 'Parrilla', 'categoria': 'Plato principal', 'precio': 80},
+    ])
+    client = app.test_client(); sign_in(client)
+    first = client.post('/api/copilot/chat', json={'message': 'recomienda restaurantes con platos que pueda permitirme con 50 soles'})
+    assert first.json['filters']['max_price'] == '50'
+    assert {x['name'] for x in first.json['restaurants'][:2]} == {'Sazón de Trujillo', 'Mar Azul'}
+    assert all(x['dish'] not in {'Arroz blanco', 'Té jazmín', 'Parrilla'} for x in first.json['restaurants'][:2])
+    second = client.post('/api/copilot/chat', json={'message': 'y con 100 soles', 'history': [
+        {'role': 'user', 'content': 'recomienda restaurantes con platos que pueda permitirme con 50 soles'},
+        {'role': 'assistant', 'content': first.json['reply']}]})
+    assert second.json['filters']['max_price'] == '100'
+    assert any(x['dish'] == 'Parrilla' for x in second.json['restaurants'])
+    assert all(float(x['dish_price']) <= 100 for x in second.json['restaurants'])
+
+
+def test_conversation_keeps_then_forgets_budget_and_matches_requested_dish(app, data, catalogue, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 1, 'id_restaurante': 1, 'nombre': 'Ensalada ligera de papa', 'descripcion': 'Papa y verduras', 'precio': 35},
+        {'id_plato': 2, 'id_restaurante': 2, 'nombre': 'Papa a la Huancaína Clásica', 'descripcion': 'Papa amarilla', 'precio': 65},
+        {'id_plato': 3, 'id_restaurante': 2, 'nombre': 'Lomo saltado', 'descripcion': 'Con papa frita', 'precio': 42},
+    ])
+    client = app.test_client(); sign_in(client)
+    prior = [{'role': 'user', 'content': 'recomienda restaurantes con platos que pueda permitirme con 50 soles'},
+             {'role': 'assistant', 'content': 'Opciones disponibles.'}]
+    light = client.post('/api/copilot/chat', json={'message': 'pero quiero algo ligero', 'history': prior})
+    assert light.json['filters']['max_price'] == '50'
+    assert [x['dish'] for x in light.json['restaurants']] == ['Ensalada ligera de papa']
+    prior += [{'role': 'user', 'content': 'pero quiero algo ligero'}, {'role': 'assistant', 'content': 'Encontré opciones.'}]
+    potato = client.post('/api/copilot/chat', json={'message': 'no hay algo con papa?', 'history': prior})
+    assert potato.json['filters']['max_price'] == '50'
+    assert [x['dish'] for x in potato.json['restaurants']] == ['Ensalada ligera de papa']
+    prior += [{'role': 'user', 'content': 'no hay algo con papa?'}, {'role': 'assistant', 'content': 'Encontré opciones.'}]
+    exact = client.post('/api/copilot/chat', json={'message': 'olvida el presupuesto de 50 soles, dime si hay restaurantes que ofrezcan papa a la huancaina', 'history': prior})
+    assert exact.json['filters']['max_price'] is None
+    assert [x['dish'] for x in exact.json['restaurants']] == ['Papa a la Huancaína Clásica']
+
+
+def test_requested_papa_does_not_return_unrelated_dishes(app, data, catalogue, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 2, 'id_restaurante': 2, 'nombre': 'Arroz chaufa', 'precio': 25},
+    ])
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'restaurantes que ofrecen papa a la huancaina'})
+    assert response.json['restaurants'] == []
+    assert 'No encontré' in response.json['reply']

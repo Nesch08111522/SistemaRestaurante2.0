@@ -56,7 +56,7 @@
         if (!/^\/negocio\/\d+$/.test(item.url || '')) return;
         const card = document.createElement('a'); card.className = 'copilot-restaurant'; card.href = item.url;
         const name = document.createElement('strong'); name.textContent = item.name;
-        const detail = document.createElement('span'); detail.textContent = [item.district, item.cuisine].filter(Boolean).join(' · ');
+        const detail = document.createElement('span'); detail.textContent = [item.address || item.district, item.cuisine, item.distance_km != null ? `${item.distance_km.toFixed(1)} km` : ''].filter(Boolean).join(' · ');
         const price = document.createElement('span'); price.textContent = item.dish ? `${item.dish} · S/ ${item.dish_price}` : (item.price !== null ? `S/ ${item.price} promedio` : 'Consulta la carta');
         const link = document.createElement('b'); link.textContent = 'Ver restaurante ↗';
         card.append(name, detail, price, link); cards.append(card);
@@ -127,7 +127,14 @@
     loading.classList.add('copilot-loading');
     let answered = false;
     try {
-      const result = await jsonPost('/api/copilot/chat', {message, history});
+      let location = null;
+      if (/\b(cerca|cercano|cercana|ubicaci[oó]n)\b|d[oó]nde\s+(?:estoy|me encuentro)/i.test(message) && navigator.geolocation) {
+        show('Solicitando ubicación para buscar cerca…');
+        location = await new Promise(resolve => navigator.geolocation.getCurrentPosition(
+          position => resolve({latitud: position.coords.latitude, longitud: position.coords.longitude}),
+          () => resolve(null), {timeout: 7000, maximumAge: 300000, enableHighAccuracy: false}));
+      }
+      const result = await jsonPost('/api/copilot/chat', {message, history, ...(location ? {location} : {})});
       loading.remove();
       const reply = result.reply || 'No recibí una respuesta. Intenta reformular tu consulta.';
       answered = true;
