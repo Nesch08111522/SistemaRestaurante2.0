@@ -29,6 +29,14 @@
   }
   get('scanLibrary')?.addEventListener('change', event => select(event.target.files[0]));
   get('scanCapture')?.addEventListener('change', event => select(event.target.files[0]));
+  const dropzone = get('scanDropzone');
+  ['dragenter', 'dragover'].forEach(type => dropzone?.addEventListener(type, event => {
+    event.preventDefault(); dropzone.classList.add('is-dragging');
+  }));
+  ['dragleave', 'drop'].forEach(type => dropzone?.addEventListener(type, event => {
+    event.preventDefault(); dropzone.classList.remove('is-dragging');
+  }));
+  dropzone?.addEventListener('drop', event => select(event.dataTransfer?.files[0]));
   const camera = get('scanOpenCamera');
   if (camera) {
     camera.hidden = false;

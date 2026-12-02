@@ -743,3 +743,158 @@
     color: #ffffff;
     border-color: #28684f;
 }
+/* Navegacion de acceso: enlace compacto con icono circular. */
+.sr-auth .sr-auth-home-link {
+    position: absolute;
+    top: 12px;
+    right: clamp(16px, 3vw, 40px);
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    width: fit-content;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 10px 0 4px;
+    border: 0;
+    border-radius: 24px;
+    background: #f7f6f0;
+    color: #28684f;
+    font-family: "DM Sans", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.sr-auth .sr-auth-home-link .sr-auth-home-icon {
+    box-sizing: border-box;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    min-width: 36px;
+    padding: 0;
+    border: 1px solid #d7e3d8;
+    border-radius: 50%;
+    background: #edf3eb;
+    transition: background .18s ease, color .18s ease;
+}
+
+.sr-auth .sr-auth-home-link:hover .sr-auth-home-icon {
+    border-color: #28684f;
+    background: #28684f;
+    color: #fff;
+}
+
+.sr-auth .sr-auth-home-link:hover > span:last-child {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.sr-auth .sr-auth-home-link:focus-visible {
+    outline: 2px solid #3f8965;
+    outline-offset: 4px;
+}
+
+[data-theme="dark"] .sr-auth .sr-auth-home-link {
+    background: #17251f;
+    color: #a9d8b9;
+}
+
+[data-theme="dark"] .sr-auth .sr-auth-home-link .sr-auth-home-icon {
+    border-color: #43594b;
+    background: #2b4436;
+}
+
+[data-theme="dark"] .sr-auth .sr-auth-home-link:hover .sr-auth-home-icon {
+    background: #28684f;
+    color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sr-auth .sr-auth-home-link .sr-auth-home-icon {
+        transition: none;
+    }
+}
+
+.sr-auth .sr-auth-home-icon svg {
+    display: block;
+    width: 18px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+/* En pantallas pequenas, priorizar el formulario y evitar solapamientos. */
+@media (min-width: 851px) and (max-width: 1100px) {
+    #ax-stage .ax-forms {
+        padding-top: 68px;
+    }
+}
+
+@media (max-width: 850px) {
+    #ax-stage {
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 100svh;
+        align-items: start;
+    }
+
+    #ax-stage .ax-visual {
+        display: none;
+    }
+
+    #ax-stage .ax-forms {
+        width: 100%;
+        padding: 64px clamp(12px, 4vw, 24px) 24px;
+    }
+
+    #ax-stage .ax-panes {
+        max-width: 500px;
+        min-width: 0;
+    }
+
+    #ax-stage .ax-card {
+        padding: clamp(20px, 5vw, 32px);
+        border-radius: 20px;
+    }
+
+    #ax-stage .ax-control input {
+        font-size: 16px;
+    }
+
+    .sr-auth .sr-auth-home-link {
+        top: 8px;
+        right: max(12px, env(safe-area-inset-right));
+        gap: 7px;
+        min-height: 44px;
+        font-size: 12px;
+    }
+
+    .sr-auth .sr-auth-home-link .sr-auth-home-icon {
+        flex-basis: 32px;
+        min-width: 32px;
+        width: 32px;
+        height: 32px;
+    }
+}
+
+@media (max-width: 480px) {
+    #ax-stage .ax-title {
+        font-size: clamp(27px, 7.5vw, 34px);
+    }
+
+    #ax-stage .ax-eyebrow {
+        margin-bottom: 16px;
+    }
+
+    #ax-stage .ax-subtitle {
+        margin-bottom: 22px;
+    }
+}

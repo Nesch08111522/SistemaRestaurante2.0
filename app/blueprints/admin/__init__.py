@@ -51,7 +51,15 @@ def smartscan_insights():
     return jsonify({"metricas": DecisionesIARepository.summary_by_type(types=("dish_from_photo",))}), 200
 
 
+@bp.get("/smartscan/escanear")
+@login_required
+@role_required("admin")
+def smartscan_scanner():
+    return render_template("smartscan/index.html", workspace_scan=True)
+
+
 @bp.get("/smartscan")
+@workspace_errors
 @login_required
 @role_required("admin")
 def smartscan_dashboard():

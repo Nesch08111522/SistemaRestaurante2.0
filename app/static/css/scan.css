@@ -1,1 +1,26 @@
-.scan-page{max-width:1080px;margin:2rem auto;padding:clamp(1rem,3vw,2rem);color:var(--theme-text)}.scan-kicker{letter-spacing:.12em;font-weight:700;color:var(--theme-accent-bg)}.scan-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1rem}.scan-card{min-width:0;padding:1.25rem;border:1px solid var(--theme-border);border-radius:16px;background:var(--theme-surface)}.scan-card label{display:block;margin:.8rem 0;font-weight:600}.scan-card input{display:block;width:100%;max-width:100%;margin-top:.4rem}.scan-card video,.scan-card img{width:100%;max-width:100%;max-height:320px;margin:.8rem 0;border-radius:10px;object-fit:contain}.scan-card button{margin:.35rem .35rem .35rem 0}.scan-result{margin-top:1rem}.scan-note{opacity:.8}@media(max-width:700px){.scan-grid{grid-template-columns:1fr}.scan-page{padding:1rem}}@media(max-width:420px){.scan-card{padding:1rem}.scan-card button{width:100%;margin:.35rem 0}.scan-card #scanTake,.scan-card #scanCloseCamera{width:auto;margin-right:.35rem}}
+/* A single, compact upload form in both themes. */
+.scan-page{--scan-accent:var(--theme-accent,#17533f);--scan-muted:var(--theme-muted,#6e8178);max-width:680px;margin:32px auto;padding:0 20px;color:var(--theme-text);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.scan-page *{box-sizing:border-box}.scan-page [hidden]{display:none!important}
+.scan-hero{margin-bottom:22px}.scan-page .scan-hero h1{font:650 28px/1.25 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:-.03em;margin:0 0 8px}.scan-hero p{font-size:14px;line-height:1.6;color:var(--scan-muted);margin:0}
+.scan-card{padding:24px;border:1px solid var(--theme-border);border-radius:16px;background:var(--theme-surface)}
+.scan-dropzone{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 16px;border:1px dashed var(--theme-border);border-radius:12px;text-align:center;cursor:pointer;background:color-mix(in srgb,var(--scan-accent) 3%,var(--theme-surface))}.scan-dropzone:hover,.scan-dropzone.is-dragging{border-color:var(--scan-accent)}.scan-dropzone:focus-within,.scan-capture-label:focus-within{outline:2px solid var(--scan-accent);outline-offset:4px}
+.scan-page .scan-file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;padding:0}.scan-upload-icon{color:var(--scan-accent)}.scan-upload-icon svg{display:block;width:28px;height:28px}.scan-dropzone>span{font-size:14px}.scan-dropzone small{font-size:11px;color:var(--scan-muted)}.scan-select-button{padding:9px 16px;border:1px solid var(--theme-border);border-radius:8px;background:var(--theme-surface);font-weight:600}
+.scan-camera-options{display:flex;justify-content:center;gap:20px;padding:14px 0}.scan-page .scan-camera-options button,.scan-capture-label{position:relative;border:0;background:none;color:var(--scan-accent);font-family:inherit;font-size:12px;font-weight:600;padding:6px 0;cursor:pointer}
+.scan-card video,.scan-card img{width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin:12px 0}.scan-page #scanCamera button{padding:8px 14px;border:1px solid var(--theme-border);border-radius:8px;background:var(--theme-surface);color:var(--theme-text);margin:0 8px 12px 0;cursor:pointer}
+.scan-near{display:flex;align-items:center;gap:10px;font-size:13px;padding:10px 0;cursor:pointer}.scan-near input{width:16px;height:16px;margin:0;accent-color:var(--scan-accent)}.scan-page #scanStatus{font-size:12px;line-height:1.6;color:var(--scan-accent);margin:8px 0}.scan-page #scanStatus:empty{display:none}
+.scan-page #scanSubmit{display:block;width:100%;margin-top:16px;padding:13px 18px;border:0;border-radius:9px;background:#17533f;color:#fff;font-size:14px;font-weight:650;cursor:pointer}.scan-page #scanSubmit:hover{background:#23664f}.scan-page #scanSubmit:disabled{opacity:.6;cursor:wait}.scan-caption{font-size:11px;line-height:1.6;color:var(--scan-muted);text-align:center;margin:14px 0 0}.scan-result{margin-top:24px}.scan-note{color:var(--scan-muted)}
+@media(max-width:560px){.scan-page{padding:0 16px;margin:24px auto}.scan-card{padding:18px}.scan-page .scan-hero h1{font-size:25px}}
+
+/* Keep the analysis beside the upload without adding an empty panel. */
+.scan-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.scan-grid>*{min-width:0}
+#scanResult:empty{display:none}
+#scanResult .scan-result{margin-top:0;overflow-wrap:anywhere}
+.scan-upload-card:has(#scanPreview:not([hidden])) .scan-dropzone{flex-direction:row;justify-content:center;padding:8px;gap:10px}
+.scan-upload-card:has(#scanPreview:not([hidden])) .scan-dropzone>span:not(.scan-select-button),
+.scan-upload-card:has(#scanPreview:not([hidden])) .scan-dropzone>small{display:none}
+.scan-upload-card #scanPreview{max-height:230px}
+@media(min-width:1100px){
+  .scan-page:has(#scanResult:not(:empty)),.workspace .scan-page:has(#scanResult:not(:empty)){max-width:1100px}
+  .scan-grid:has(#scanResult:not(:empty)){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}

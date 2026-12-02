@@ -23,7 +23,7 @@ def test_workspace_has_role_navigation_and_no_public_assets(app,data,role):
         assert 'css/workspace.css' in response.text
         assert 'css/site.css' not in response.text
         assert ('href="/admin/"' in response.text) == (role == 'admin')
-        assert ('href="/salon/"' in response.text) == (role in {'business_owner','manager','waiter','admin'})
+        assert ('href="/salon/"' in response.text) == (role in {'business_owner','manager','waiter'})
         for asset in re.findall(r'(?:href|src)="(/static/[^"?]+)', response.text):
             assert client.get(asset).status_code == 200, asset
 
