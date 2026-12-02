@@ -29,7 +29,16 @@
       <button id="scanSubmit" class="sr-button" type="submit">Buscar platos</button>
       <p class="scan-caption">Ingredientes y alérgenos orientativos. Confírmalos con el negocio.</p>
     </form>
-    <div id="scanResult" aria-live="polite"></div>
   </div>
+  <button id="scanShowResult" type="button" hidden>Ver resultado</button>
+  <dialog id="scanDialog" class="scan-dialog" aria-labelledby="scanDialogTitle">
+    <header class="scan-dialog-header">
+      <h2 id="scanDialogTitle">Analizando tu foto</h2>
+      <button id="scanDialogClose" type="button" autofocus aria-label="Cerrar ventana de análisis">Cerrar</button>
+    </header>
+    <p id="scanDialogStatus" role="status" aria-live="polite"></p>
+    <div id="scanLoading" hidden><progress aria-label="Análisis en curso"></progress><p>Puedes cerrar esta ventana mientras esperas.</p></div>
+    <div id="scanResult" aria-busy="false"></div>
+  </dialog>
 </section>
 {% endblock %}{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/scan.css') }}">{% if workspace_scan or (current_user and current_user.get('role') == 'admin') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-smartscan.css') }}">{% endif %}{% endblock %}{% block scripts %}<script defer src="{{ url_for('static', filename='js/scan.js') }}"></script>{% endblock %}

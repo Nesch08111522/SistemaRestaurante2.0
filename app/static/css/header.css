@@ -1277,38 +1277,44 @@ body .sr-sidebar button {
     gap: 10px;
   }
 
-  html.sr-drawer-open body.sr-public-site .sr-public-menu {
+  body.sr-public-site .sr-public-menu {
     position: fixed;
-    top: calc(var(--sr-header) + 8px);
-    right: max(8px, env(safe-area-inset-right));
-
+    inset: 0 auto 0 0;
     z-index: 1900;
-
     display: flex;
     flex-direction: column;
     gap: 3px;
-
-    width: min(380px, calc(100vw - 16px));
-    max-height: calc(100dvh - var(--sr-header) - 20px);
-
-    padding: 12px;
-
+    box-sizing: border-box;
+    width: min(340px, calc(100vw - 48px));
+    height: 100vh;
+    height: 100dvh;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
     color: var(--sr-header-text);
     background: var(--sr-header-bg);
-
-    border: 1px solid var(--sr-header-border);
-    border-radius: 18px;
-
+    border: 0;
+    border-right: 1px solid var(--sr-header-border);
+    border-radius: 0;
     box-shadow: var(--sr-header-shadow);
-
     overflow-y: auto;
     overscroll-behavior: contain;
-
-    animation: sr-menu-appear 180ms ease both;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 180ms ease, visibility 180ms;
   }
 
-  html.sr-drawer-open body.sr-public-site .sr-backdrop:not([hidden]) {
+  html.sr-drawer-open body.sr-public-site .sr-public-menu {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  body.sr-public-site .sr-public-menu > * { flex-shrink: 0; }
+  body.sr-public-site .sr-backdrop {
     z-index: 1800;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body.sr-public-site .sr-public-menu { transition: none; }
   }
 }
 

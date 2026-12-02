@@ -288,13 +288,15 @@
     }
 
     .sr-footer-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
+        text-align: center;
         gap: 32px 20px;
     }
 
     .sr-footer-brand {
         grid-column: 1 / -1;
         gap: 11px;
+        align-items: center;
     }
 
     .sr-footer-brand .sr-logo {
@@ -307,6 +309,7 @@
 
     .sr-footer-grid > nav {
         gap: 11px;
+        align-items: center;
     }
 
     .sr-footer-grid > nav strong {
@@ -323,13 +326,21 @@
         padding: 19px 0 22px;
 
         flex-direction: column;
-        align-items: flex-start;
+        align-items: center;
         gap: 8px;
     }
 
-    .sr-footer-bottom span {
+    .sr-footer-bottom span,
+    .sr-footer-bottom span:last-child {
         font-size: 11px;
-        text-align: left !important;
+        text-align: center;
+    }
+}
+
+/* Keep the final footer lines above the fixed quick-access bar. */
+@media (max-width: 1024px) {
+    body:has(.sr-mobile-nav) .sr-footer {
+        padding-bottom: calc(var(--sr-mobile-nav-height, 68px) + env(safe-area-inset-bottom) + 12px);
     }
 }
 

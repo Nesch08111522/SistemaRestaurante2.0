@@ -45,6 +45,7 @@
 
     --forest-container: 1440px;
 
+    box-sizing: border-box;
     width: 100%;
     min-height: 100vh;
     padding: 28px clamp(16px, 4vw, 64px) 80px;
@@ -1298,8 +1299,35 @@
     }
 
     .forest-search-row {
-        flex-wrap: wrap;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 48px;
+        gap: 8px;
     }
+
+    .forest-search-row > * { min-width: 0; margin: 0; }
+    .forest-search-row .forest-city { grid-column: 1 / -1; }
+    .forest-search-row .forest-query { grid-column: 1 / 4; }
+    .forest-search-row .forest-search-submit { grid-column: 4; }
+    .forest-search-row .forest-scan-search { grid-column: 1 / 3; }
+    .forest-search-row .forest-ai-search { grid-column: 3 / -1; }
+    .forest-search-row .forest-scan-search,
+    .forest-search-row .forest-ai-search {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px;
+        gap: 6px;
+        font-size: 0.82rem;
+        line-height: 1.25;
+    }
+    .forest-search-row .forest-scan-search span { display: inline; }
+    .forest-search-row .forest-query input {
+        min-width: 0;
+        padding-left: 12px;
+        padding-right: 8px;
+        font-size: 16px;
+        text-overflow: ellipsis;
+    }
+    .forest-search-row .forest-query > i { display: none; }
 
     .forest-city {
         flex: 1 1 100%;
@@ -1446,7 +1474,7 @@
     }
 
     .forest-hero-copy h1 {
-        font-size: clamp(2.7rem, 10vw, 3.8rem);
+        font-size: clamp(2rem, 8.5vw, 3rem);
         line-height: 1.02;
     }
 
@@ -1667,7 +1695,7 @@
     }
 
     .forest-hero-copy h1 {
-        font-size: 2.55rem;
+        font-size: clamp(1.85rem, 8.5vw, 2rem);
     }
 
     .forest-hero-actions {
@@ -1775,4 +1803,16 @@
 }
 [data-theme="dark"] .forest-text-link {
     color: var(--theme-accent);
+}
+
+/* Keep the complete search usable on tablets before switching to mobile rows. */
+@media (min-width: 769px) and (max-width: 1100px) {
+    .forest-search { border-radius: 22px; }
+    .forest-search-row {
+        display: grid;
+        grid-template-columns: 160px minmax(0, 1fr) 48px;
+    }
+    .forest-search-row > * { min-width: 0; margin: 0; }
+    .forest-scan-search { grid-column: 1; }
+    .forest-ai-search { grid-column: 2 / -1; }
 }
