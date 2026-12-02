@@ -6,6 +6,25 @@
   const empty = document.getElementById('copilot-empty');
   const conversation = document.getElementById('copilot-conversation');
   const input = document.getElementById('copilot-message');
+  const send = document.getElementById('copilot-send');
+  const prompts = document.querySelectorAll('[data-copilot-prompt]');
+  function resizeInput() {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 112) + 'px';
+  }
+  input.addEventListener('input', resizeInput);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (!busy) form.requestSubmit();
+    }
+  });
+  function viewportHeight() {
+    document.documentElement.style.setProperty('--copilot-viewport', `${window.visualViewport?.height || window.innerHeight}px`);
+  }
+  window.visualViewport?.addEventListener('resize', viewportHeight);
+  window.addEventListener('resize', viewportHeight);
+  viewportHeight();
   const show = text => { if (status) status.textContent = text; };
   const proposalBox = document.getElementById('copilot-proposal');
   const proposalText = document.getElementById('copilot-proposal-text');
@@ -19,7 +38,7 @@
     isBusy: () => busy, open: () => input.focus()}) : {beforeSend() {}, afterSend() {}, stop() {}, readReply() {}, pause() {}};
   reset.addEventListener('click', () => {
     if (busy) return;
-    history = []; input.value = ''; clearProposal(); conversation.replaceChildren(); conversation.hidden = true;
+    history = []; input.value = ''; resizeInput(); clearProposal(); conversation.replaceChildren(); conversation.hidden = true;
     if (empty) empty.hidden = false;
     show('Nueva conversación.');
   });
@@ -48,9 +67,12 @@
     if (empty) empty.hidden = true;
     conversation.append(article);
     conversation.scrollTop = conversation.scrollHeight;
+    return article;
   }
   document.querySelectorAll('[data-copilot-prompt]').forEach(button => button.addEventListener('click', () => {
+    if (busy) return;
     input.value = button.dataset.copilotPrompt || '';
+    resizeInput();
     input.focus();
     show('Puedes editar la consulta antes de enviarla.');
   }));
@@ -59,15 +81,23 @@
     if (proposalBox) proposalBox.hidden = true;
   }
   async function jsonPost(url, payload) {
-    const response = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(payload)});
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+    const response = await fetch(url, {method: 'POST', signal: controller.signal, headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(payload)});
     const contentType = response.headers.get('Content-Type') || '';
     const result = contentType.includes('application/json') ? await response.json().catch(() => null) : null;
     if (!result) {
       if (response.redirected || response.status === 401) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
-      throw new Error(`El servidor devolvió una respuesta no válida (${response.status}). Revisa el registro del servidor.`);
+      throw new Error('No se pudo obtener la respuesta. Inténtalo nuevamente.');
     }
     if (!response.ok || result.success === false) throw new Error(result.error || 'No se pudo completar la acción.');
     return result;
+    } catch (error) {
+      if (error.name === 'AbortError') throw new Error('La respuesta está tardando demasiado. Vuelve a intentarlo.');
+      if (error instanceof TypeError) throw new Error('No se pudo conectar. Revisa tu conexión e inténtalo nuevamente.');
+      throw error;
+    } finally { clearTimeout(timeout); }
   }
   cancelProposal?.addEventListener('click', () => { clearProposal(); show('Propuesta descartada.'); });
   confirmProposal?.addEventListener('click', async () => {
@@ -86,14 +116,23 @@
     voiceController.beforeSend();
     clearProposal();
     input.readOnly = true; reset.disabled = true;
-    busy = true; show('Consultando…');
+    busy = true;
+    send.disabled = true; send.textContent = 'Cargando…';
+    prompts.forEach(button => { button.disabled = true; });
+    form.setAttribute('aria-busy', 'true');
+    show('Preparando tu respuesta…');
     turn('user', message);
+    input.value = ''; resizeInput();
+    const loading = turn('assistant', 'Cargando respuesta…');
+    loading.classList.add('copilot-loading');
+    let answered = false;
     try {
       const result = await jsonPost('/api/copilot/chat', {message, history});
-      const reply = result.reply || 'Sin respuesta.';
+      loading.remove();
+      const reply = result.reply || 'No recibí una respuesta. Intenta reformular tu consulta.';
+      answered = true;
       turn('assistant', reply, result.restaurants || []);
       history = [...history, {role: 'user', content: message}, {role: 'assistant', content: reply.slice(0, 1500)}].slice(-8);
-      input.value = '';
       if (result.proposal) {
         const prepared = await jsonPost('/api/copilot/actions/prepare', result.proposal);
         pendingProposal = {token: prepared.token};
@@ -105,9 +144,17 @@
       voiceController.readReply(reply, () => {});
     } catch (err) {
       voiceController.stop();
-      show(err.message || 'Error al consultar.');
+      loading.remove();
+      const errorText = err.message || 'No se pudo completar la consulta. Inténtalo nuevamente.';
+      turn('assistant', errorText).classList.add('copilot-error');
+      if (!answered) { input.value = message; resizeInput(); }
+      show(answered ? 'No se pudo preparar la propuesta.' : 'Tu consulta está lista para volver a enviarla.');
     } finally {
+      loading.remove();
       busy = false; input.readOnly = false; reset.disabled = false;
+      send.disabled = false; send.textContent = 'Enviar ↑';
+      prompts.forEach(button => { button.disabled = false; });
+      form.setAttribute('aria-busy', 'false');
       voiceController.afterSend();
     }
   });

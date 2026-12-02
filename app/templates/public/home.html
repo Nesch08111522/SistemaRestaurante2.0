@@ -152,6 +152,11 @@
 
 {% block scripts %}
 <script>
+  window.FAVORITES_CONFIG = {
+    authenticated: {{ (session.get('user_id') is not none)|tojson }},
+    loginUrl: {{ url_for('auth.login_form')|tojson }},
+    apiUrl: {{ url_for('auth.favorite_ids')|tojson }}
+  };
   window.RESTAURANTS_DATA = {{ restaurants|tojson if restaurants else '[]' }};
   window.INITIAL_COORDS = {{ (CENTER_COORDS or [-8.1118, -79.0287])|tojson }};
   window.MONEDA = {{ MONEDA|tojson }};
@@ -159,8 +164,8 @@
 <script defer src="{{ url_for('static', filename='js/forest/processor.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/forest/logic-rules.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/forest/ui.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/forest/controller.js', v='20261202-search2') }}"></script>
-<script defer src="{{ url_for('static', filename='js/app.js', v='20261202-search2') }}"></script>
+<script defer src="{{ url_for('static', filename='js/forest/controller.js', v='20261202-header-theme1', v='20261202-search2') }}"></script>
+<script defer src="{{ url_for('static', filename='js/app.js', v='20261202-favorites1', v='20261202-search2') }}"></script>
 <script defer src="{{ url_for('static', filename='js/search.js', v='20261202-search2') }}"></script>
 <script defer src="{{ url_for('static', filename='js/map.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/ai-assistant.js') }}"></script>

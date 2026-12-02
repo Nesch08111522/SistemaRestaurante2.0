@@ -36,3 +36,18 @@ def test_favorites_page_escapes_content(app,data,monkeypatch):
         assert response.status_code==200
         assert '<script>alert(1)</script>' not in response.text
         assert '&lt;script&gt;' in response.text
+
+
+def test_favorite_ids_require_login(app):
+    assert app.test_client().get('/auth/api/favorites').status_code == 401
+
+
+def test_favorite_ids_are_scoped_to_signed_in_user(app, data, monkeypatch):
+    listing = Mock(return_value=[{'id_restaurante': 7}, {'id_restaurante': 12}])
+    monkeypatch.setattr(FavoriteModel, 'list_by_usuario', listing)
+    with app.test_client() as c:
+        sign_in(c)
+        response = c.get('/auth/api/favorites')
+        assert response.status_code == 200
+        assert response.json == {'ids': [7, 12]}
+    listing.assert_called_once_with(1)

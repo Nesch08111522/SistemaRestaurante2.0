@@ -3,3 +3,11 @@
 .sr-notice-icon{display:grid;place-items:center;flex-shrink:0;width:32px;height:32px;border-radius:50%;background:color-mix(in srgb,var(--notice-accent) 10%,transparent);color:var(--notice-accent);font-size:17px;font-weight:700}.sr-notice-content{flex:1;min-width:0}.sr-notice-content strong{display:block;font-size:14px;font-weight:700;margin-bottom:3px}.sr-notice-content p{margin:0;font-size:13px;overflow-wrap:anywhere}.sr-notice-content small{display:block;margin-top:6px;font-size:11px;color:#677e72;line-height:1.6}.sr-notice-close{flex-shrink:0;display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:#677e72;cursor:pointer;font:22px/1 system-ui}.sr-notice-close:hover{background:#edf4ef;color:#193d31}.sr-notice-close:focus-visible{outline:2px solid var(--notice-accent);outline-offset:2px}.sr-notice--error{--notice-accent:#ba4444;border-color:#ecd4d4}.sr-notice--warning{--notice-accent:#9c701f;border-color:#e9dfc9}.sr-notice--info{--notice-accent:#387983}
 html[data-theme=dark] .sr-notice{background:#22332c;color:#ecf5ee;border-color:#405d4c;--notice-accent:#83cfab;box-shadow:0 10px 30px #0003}html[data-theme=dark] .sr-notice--error{--notice-accent:#f09f9f}html[data-theme=dark] .sr-notice--warning{--notice-accent:#e6c284}html[data-theme=dark] .sr-notice-content small,html[data-theme=dark] .sr-notice-close{color:#b3c7ba}html[data-theme=dark] .sr-notice-close:hover{background:#31483c;color:#fff}
 @media(max-width:600px){.sr-notices{top:84px;right:16px;max-height:calc(100dvh - 110px)}.sr-notice{padding:14px;gap:10px}}
+
+/* Brief logout confirmation, aligned to the right without shifting the page. */
+.sr-notices{top:calc(var(--sr-header, 80px) + 12px + env(safe-area-inset-top, 0px))}
+.sr-notice.sr-notice--compact{box-sizing:border-box;justify-self:end;align-items:center;width:260px;max-width:100%;padding:8px 10px 8px 14px;gap:10px;border-radius:14px}
+.sr-notice--compact .sr-notice-icon{width:26px;height:26px;font-size:15px}
+.sr-notice--compact .sr-notice-content p{font-size:14px;font-weight:600;line-height:1.4}
+.sr-notice--compact .sr-notice-close{width:40px;height:40px}
+@media(max-width:600px){.sr-notices{right:12px;width:min(390px,calc(100vw - 24px))}}

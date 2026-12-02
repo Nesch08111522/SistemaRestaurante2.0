@@ -8,11 +8,11 @@
   <title>{% block title %}Mi espacio{% endblock %} · SmartResto</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css', v='20261201-contrast') }}">
   {% block head %}{% endblock %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/visual-accessibility.css', v='20261201-scrollbar') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/visual-accessibility.css', v='20261202-drawer1') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/kitchen-background.css', v='20261201-both-themes3') }}">
 </head>
 {% set user = current_user or {} %}
-<body class="workspace workspace-{{ user.get('role','guest') }}">
+<body class="workspace {{ 'workspace-copilot' if request.endpoint == 'copilot.page' else '' }} workspace-{{ user.get('role','guest') }}">
 <a class="skip-link" href="#workspace-content">Saltar al contenido</a>
 {% macro icon(kind) -%}<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="#icon-{{ kind }}"></use></svg>{%- endmacro %}
 <svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -49,7 +49,7 @@
   </main>
 </div></div>
 <script type="module" src="{{ url_for('static', filename='js/workspace.js') }}"></script>
-{% include 'partials/copilot_wake.html' %}
+{% if request.endpoint != 'copilot.page' %}{% include 'partials/copilot_wake.html' %}{% endif %}
 {% block scripts %}{% endblock %}
 {% include 'partials/visual_accessibility.html' %}
 </body></html>

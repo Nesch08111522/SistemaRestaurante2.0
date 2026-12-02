@@ -4,17 +4,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     if (!document.body.classList.contains('sr-discover')) return;
     const byId = id => document.getElementById(id);
-    const themeButton = byId('themeToggle');
-    const themeParent = themeButton?.parentElement, themeNext = themeButton?.nextSibling;
-    const narrowHeader = matchMedia('(max-width: 380px)');
-    const placeTheme = () => {
-      if (!themeButton || !themeParent) return;
-      themeButton.classList.toggle('forest-drawer-theme', narrowHeader.matches);
-      if (narrowHeader.matches) byId('sr-navigation')?.appendChild(themeButton);
-      else themeParent.insertBefore(themeButton, themeNext?.parentNode === themeParent ? themeNext : null);
-    };
-    narrowHeader.addEventListener('change', placeTheme);
-    placeTheme();
+    // Keep the shared theme control in the header at every viewport width.
     const panel = byId('forest-map-panel'), list = byId('forest-list'), map = byId('forest-map');
     const filters = byId('forest-filters'), toggle = document.querySelector('.forest-filter-toggle');
     const form = byId('search-form');

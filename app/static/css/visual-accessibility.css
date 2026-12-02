@@ -110,3 +110,12 @@ html[data-theme="light"] #ax-stage .ax-control input::placeholder { color: var(-
 /* Hide the page scrollbar while preserving native scrolling. */
 html, body { scrollbar-width: none; -ms-overflow-style: none; }
 html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; }
+
+/* Public pages: pull the edge tab to reveal the accessibility control. */
+.sr-visual-dock{position:fixed;left:env(safe-area-inset-left,0px);bottom:max(18px,env(safe-area-inset-bottom));z-index:1100;display:flex;align-items:stretch;width:208px;transform:translateX(var(--visual-drag,-180px));transition:transform 180ms ease;filter:drop-shadow(0 3px 8px var(--theme-shadow))}
+.sr-visual-dock.is-expanded{transform:translateX(var(--visual-drag,0px))}
+.sr-visual-dock.is-dragging{transition:none}
+.sr-visual-dock .sr-visual-open{position:static;inset:auto;box-sizing:border-box;flex:0 0 180px;width:180px;min-height:48px;margin:0;padding:10px 14px;border-radius:0;border-right:0;box-shadow:none;justify-content:center;font-size:13px;transform:none!important}
+.sr-visual-dock:not(.is-expanded):not(.is-dragging) .sr-visual-open{visibility:hidden}
+.sr-visual-handle{box-sizing:border-box;flex:0 0 28px;width:28px;min-height:48px;padding:0;border:1px solid var(--theme-border);border-left:0;border-radius:0 12px 12px 0;background:var(--theme-surface);color:var(--theme-accent);font:24px/1 system-ui;cursor:ew-resize;touch-action:pan-y;user-select:none}
+@media(max-width:850px){.sr-visual-dock{bottom:calc(82px + env(safe-area-inset-bottom))}}
