@@ -137,9 +137,11 @@
        06. ESTADOS HOVER Y ACTIVE
        -------------------------------------------------------- */
 
-    .sr-mobile-nav > a:hover {
-        color: var(--sr-mobile-nav-active);
-        background: var(--sr-primary-soft, #e5f0e8);
+    @media (hover: hover) and (pointer: fine) {
+        .sr-mobile-nav > a:hover {
+            color: var(--sr-mobile-nav-active);
+            background: var(--sr-primary-soft, #e5f0e8);
+        }
     }
 
     .sr-mobile-nav > a:active {
