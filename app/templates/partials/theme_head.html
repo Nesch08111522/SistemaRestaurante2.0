@@ -13,4 +13,12 @@
 </script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/theme-tokens.css', v='20261201-theme-reveal3') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive-tokens.css', v='20261201-theme-reveal3') }}">
-<script defer src="{{ url_for('static', filename='js/theme.js', v='20261201-theme-reveal3') }}"></script>
+<script defer src="{{ url_for('static', filename='js/theme.js', v='20261202-brand2') }}"></script>
+
+<link id="sr-favicon" rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/brand/smartresto-symbol-light.svg', v='2') }}" data-light="{{ url_for('static', filename='images/brand/smartresto-symbol-light.svg', v='2') }}" data-dark="{{ url_for('static', filename='images/brand/smartresto-symbol-dark.svg', v='2') }}">
+<script>
+(function () {
+  var icon = document.getElementById('sr-favicon');
+  icon.href = icon.dataset[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
+})();
+</script>

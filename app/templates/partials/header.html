@@ -61,11 +61,7 @@
   <div class="sr-top">
     <button class="sr-icon sr-menu-button" type="button" aria-controls="sr-navigation" aria-expanded="false" aria-label="Abrir navegación">{{ glyph('bars') }}</button>
     <a class="sr-logo" href="{{ url_for('public.home') }}" aria-label="SmartResto, inicio">
-      <span class="sr-mark" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 3v5m3-5v5m3-5v5M5 7q0 5 3 5t3-5M8 12v9M18 3c-4 4-4 9 0 9V3zm0 9v9"/>
-        </svg>
-      </span>{{ website.brand }}
+      {% include 'partials/brand_header.html' %}
     </a>
 
     {% if sr_saas_private %}

@@ -11,6 +11,8 @@
   function apply(theme) {
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
+    const favicon = document.getElementById('sr-favicon');
+    if (favicon) favicon.href = favicon.dataset[theme];
     document.dispatchEvent(new CustomEvent('themechange', {detail: {theme}}));
     buttons().forEach(btn => {
       const isDark = theme === 'dark';
