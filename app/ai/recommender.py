@@ -30,10 +30,11 @@ def recommend(
         catalog=catalogo, preferences=preferencias, restrictions=restricciones,
         max_price=max_price, favorite_restaurant_ids=favorite_restaurant_ids,
         search_terms=search_terms, origin=origin,
-        feedback_by_dish=feedback_by_dish,
+        feedback_by_dish=feedback_by_dish, context=contexto,
     )
     if not shortlist:
-        return {"razon": "No hay opciones compatibles con las restricciones indicadas.", "items": [], "confianza": 1.0, "candidatos": []}
+        reason = "No hay platos disponibles en el catálogo actual." if not catalogo else ("No encontramos platos que cumplan tus restricciones alimentarias y presupuesto. Revisa también las restricciones guardadas en tu perfil." if restricciones else "No encontramos opciones disponibles que coincidan con tu búsqueda y presupuesto.")
+        return {"razon": reason, "items": [], "confianza": 1.0, "candidatos": []}
     response = call_json(
         kind="recommend",
         system_prompt=SYSTEM,

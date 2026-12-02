@@ -1816,3 +1816,17 @@
     .forest-scan-search { grid-column: 1; }
     .forest-ai-search { grid-column: 2 / -1; }
 }
+
+.forest-recommendation-modal {
+    position: fixed; inset: 0; z-index: 1300; align-items: center; justify-content: center;
+    padding: 1rem; background: rgba(7, 24, 18, .62);
+}
+.forest-recommendation-dialog {
+    position: relative; width: min(560px, 100%); max-height: min(78dvh, 680px); overflow: auto;
+    padding: 1.5rem; border-radius: 20px; background: var(--forest-surface, #fff); color: var(--forest-text, #18291f);
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+}
+.forest-recommendation-dialog textarea { display:block; width:100%; min-height:92px; margin:.6rem 0; resize:vertical; }
+.forest-recommendation-dialog .close-modal { position:absolute; top:.65rem; right:.8rem; font-size:1.7rem; border:0; background:transparent; cursor:pointer; }
+#recommendationResults { margin-top:1rem; }
+#recommendationResults li { margin:.65rem 0; }

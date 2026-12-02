@@ -7,7 +7,7 @@
 {% for item in metricas %}{% set counts.total = counts.total + item.total %}{% if item.estado == 'ok' %}{% set counts.ok = counts.ok + item.total %}{% elif item.estado in ['error', 'unavailable', 'rate_limited'] %}{% set counts.incidents = counts.incidents + item.total %}{% endif %}{% endfor %}
 <div class="ws-pagehead"><div><span class="ws-eyebrow">CONTROL GLOBAL</span><h1>SmartScan</h1><p>Consulta el uso del escáner y prueba un análisis sin salir de administración.</p></div><div class="ws-actions"><a class="ws-button" href="{{ url_for('admin.dashboard') }}">Panel general</a><a class="ws-button primary" href="{{ url_for('admin.smartscan_scanner') }}">Escanear un plato</a></div></div>
 <nav class="ws-actions" aria-label="Secciones de SmartScan"><a class="ws-button" href="{{ url_for('admin.smartscan_scanner') }}">Escanear plato</a><a class="ws-button primary" href="{{ url_for('admin.smartscan_dashboard') }}" aria-current="page">Métricas</a></nav>
-<section class="ws-section" aria-labelledby="scan-summary"><h2 id="scan-summary">RESUMEN · TODOS LOS REGISTROS</h2><div class="ws-grid three">
+<section class="ws-section" aria-labelledby="scan-summary"><h2 id="scan-summary">Uso de SmartScan · resumen de todos los registros</h2><div class="ws-grid three">
 <article class="ws-card ws-stat"><small>Análisis registrados</small><strong>{{ counts.total }}</strong><p>Total de registros de visión</p></article>
 <article class="ws-card ws-stat"><small>Completados</small><strong>{{ counts.ok }}</strong><p>Respuesta correcta del proveedor</p></article>
 <article class="ws-card ws-stat"><small>Incidencias</small><strong>{{ counts.incidents }}</strong><p>Errores, límites o falta de disponibilidad</p></article>

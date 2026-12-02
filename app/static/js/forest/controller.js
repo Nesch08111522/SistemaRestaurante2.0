@@ -162,31 +162,10 @@
         if(window.app) { window.app.state.filteredRestaurants = [...window.app.state.restaurants]; window.app.renderRestaurants(); }
       }, 0);
     });
-    const modal = byId('recommendationModal');
-    if (modal) {
-    let returnFocus = null;
-    const rememberFocus = button => { returnFocus = button; setTimeout(() => byId('aiRecText').focus(), 0); };
-    byId('recommendationBtn').addEventListener('click', () => { const text = byId('forest-query').value.trim(); if(text) byId('aiRecText').value = text; rememberFocus(byId('recommendationBtn')); });
     byId('forest-craving-form').addEventListener('submit', event => {
       event.preventDefault();
-      byId('aiRecText').value = byId('forest-craving').value.trim();
-      window.app?.openRecommendationModal();
-      rememberFocus(byId('forest-recommend'));
+      window.app?.getRecommendations(byId('forest-craving').value.trim(), byId('craving-results'));
     });
-    const close = () => { window.app?.closeRecommendationModal(); returnFocus?.focus(); };
-    modal.querySelector('.close-modal').addEventListener('click', close);
-    modal.addEventListener('click', event => { if(event.target === modal) close(); });
-    document.addEventListener('keydown', event => {
-      if (!modal.classList.contains('show')) return;
-      if(event.key === 'Escape') { event.preventDefault(); close(); }
-      if(event.key === 'Tab') {
-        const controls = Array.from(modal.querySelectorAll('button, textarea, a[href], input')).filter(el => el.offsetParent !== null && !el.disabled);
-        const first = controls[0], last = controls[controls.length-1];
-        if(event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if(!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
-    });
-    }
     document.querySelector('#resultsGrid')?.addEventListener('error', event => {
       if(event.target.matches('img')) { event.target.hidden = true; event.target.parentElement.classList.add('forest-image-unavailable'); }
     }, true);

@@ -15,3 +15,11 @@ def workspace_context():
 @login_required
 def workspace_home():
     return render_template('workspace/home.html')
+
+
+@bp.get('/smartscan')
+@workspace_errors
+@login_required
+def smartscan():
+    """Private SmartScan entry point shared by every authenticated role."""
+    return render_template('smartscan/index.html', workspace_scan=True)

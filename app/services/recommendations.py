@@ -18,6 +18,11 @@ def _tokens(values: object) -> set[str]:
     return {_token(value) for value in values or [] if _token(value)} if isinstance(values, (list, tuple, set)) else set()
 
 
+def _words(value: object) -> set[str]:
+    """Words from free text, used to rank a real catalogue without an LLM."""
+    return {word for word in _token(value).split() if len(word) > 2}
+
+
 def _number(value: object, default: Decimal = Decimal("0")) -> Decimal:
     try:
         amount = Decimal(str(value))
@@ -40,7 +45,8 @@ def _distance_km(origin: tuple[float, float] | None, item: dict[str, Any]) -> fl
 def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restrictions: list[str], max_price: object | None = None, limit: int = 12,
                  favorite_restaurant_ids: set[int] | None = None, search_terms: list[str] | None = None,
                  origin: tuple[float, float] | None = None,
-                 feedback_by_dish: dict[int, str] | None = None) -> list[dict[str, Any]]:
+                 feedback_by_dish: dict[int, str] | None = None,
+                 context: str = "") -> list[dict[str, Any]]:
     """Return only compatible catalog entries with reproducible score and reasons.
 
     A dietary restriction is a hard exclusion unless the item explicitly declares
@@ -52,6 +58,12 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
     budget = _number(max_price, Decimal("999999999")) if max_price is not None else None
     favorites = favorite_restaurant_ids or set()
     searched = _tokens(search_terms or [])
+    context_words = _words(context)
+    concepts = {
+        "ligero": {"ligero", "ligera", "liviano", "liviana", "ensalada", "fresco", "fresca", "saludable"},
+        "bebida": {"bebida", "bebidas", "jugo", "jugos", "refresco", "gaseosa", "limonada", "chicha", "agua"},
+    }
+    requested_concepts = {key for key, aliases in concepts.items() if key in preference_tokens or context_words & aliases or (key == "bebida" and "bebeida" in context_words)}
     feedback = feedback_by_dish or {}
     ranked: list[dict[str, Any]] = []
     for item in catalog:
@@ -60,7 +72,7 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
         if feedback.get(item["id"]) == "no_me_interesa":
             continue
         dietary = _tokens(item.get("restricciones"))
-        tags = _tokens([item.get("nombre"), item.get("restaurante"), *(item.get("etiquetas") or [])]) | dietary
+        tags = _tokens([item.get("nombre"), item.get("restaurante"), item.get("categoria"), *(item.get("etiquetas") or [])]) | dietary
         if restriction_tokens and not restriction_tokens.issubset(dietary):
             continue
         price = _number(item.get("precio"))
@@ -90,6 +102,14 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
         if history_matches:
             score += Decimal(min(12, 4 * len(history_matches)))
             reasons.append("Coincide con tus búsquedas anteriores: " + ", ".join(sorted(history_matches)[:3]))
+        item_words = _words(" ".join(str(item.get(key) or "") for key in ("nombre", "restaurante", "categoria", "descripcion")))
+        item_words |= _words(" ".join(str(tag) for tag in (item.get("etiquetas") or [])))
+        if requested_concepts and not all(item_words & concepts[key] for key in requested_concepts):
+            continue
+        context_matches = {query_word for query_word in context_words if any(query_word == item_word or query_word[:5] == item_word[:5] for item_word in item_words)}
+        if context_matches:
+            score += Decimal(min(32, 8 * len(context_matches)))
+            reasons.append("Coincide con tu búsqueda: " + ", ".join(sorted(context_matches)[:4]))
         if item.get("promocion"):
             score += Decimal("6")
             reasons.append("Tiene una promoción vigente registrada")

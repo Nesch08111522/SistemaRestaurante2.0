@@ -91,6 +91,9 @@
                 typing.remove();
                 const razon = data?.recomendacion?.razon || 'Sin recomendaciones disponibles.';
                 addBubble('bot', razon);
+                (data?.recomendacion?.items || []).slice(0, 3).forEach(item => {
+                    if (item?.nombre && item?.restaurante) addBubble('bot', `${item.nombre} · ${item.restaurante}. ${item.razon || ''}`);
+                });
             } catch (e) {
                 typing.remove();
                 addBubble('bot', e.message || 'No pude consultar la IA en este momento.');

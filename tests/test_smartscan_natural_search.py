@@ -18,7 +18,7 @@ def test_smartscan_is_linked_from_home_and_user_sidebar(app, data):
         session["user_id"] = 1
         session["user"] = {"id": 1, "role": "diner"}
     workspace = client.get("/auth/inicio")
-    assert 'href="/scan"' in workspace.text
+    assert 'href="/auth/smartscan"' in workspace.text
     assert "SmartScan" in workspace.text
 
 

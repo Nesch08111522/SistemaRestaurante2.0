@@ -2,7 +2,7 @@
 {% block section %}Administración / SmartScan / Escanear{% endblock %}
 {% block title %}SmartScan · SmartResto{% endblock %}
 {% block content %}
-{% if workspace_scan or (current_user and current_user.get('role') == 'admin') %}
+{% if current_user and current_user.get('role') == 'admin' %}
 <nav class="ws-actions" aria-label="Secciones de SmartScan"><a class="ws-button primary" href="{{ url_for('admin.smartscan_scanner') }}" aria-current="page">Escanear plato</a><a class="ws-button" href="{{ url_for('admin.smartscan_dashboard') }}">Ver métricas</a></nav>
 {% endif %}
 <section id="smartScan" class="scan-page">

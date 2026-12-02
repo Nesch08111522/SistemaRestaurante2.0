@@ -71,6 +71,8 @@ class PlatosRepository(PostgresRepository):
                 "SELECT p.*, r.nombre AS restaurante_nombre, r.calificacion, r.latitud, r.longitud, "
                 "COALESCE((SELECT array_agg(pe.etiqueta ORDER BY pe.posicion) FROM public.platos_etiquetas pe "
                 "WHERE pe.id_plato=p.id_plato), ARRAY[]::text[]) AS etiquetas, "
+                "COALESCE((SELECT array_agg(prd.restriccion ORDER BY prd.posicion) FROM public.platos_restricciones_dieteticas prd "
+                "WHERE prd.id_plato=p.id_plato), ARRAY[]::text[]) AS restricciones_dieteticas, "
                 "EXISTS(SELECT 1 FROM public.promociones pr "
                 "WHERE pr.id_restaurante=r.id_restaurante AND (pr.valida_hasta IS NULL OR pr.valida_hasta>=CURRENT_DATE)) AS promocion "
                 "FROM public.platos p JOIN public.platos_menu3d m USING(id_plato) "

@@ -35,7 +35,9 @@ def test_location_followup_preserves_cuisine_and_budget(app, data, catalogue):
         'history': [{'role': 'user', 'content': 'Recomiéndame restaurantes criollos hasta 30 soles'},
                     {'role': 'assistant', 'content': '¿En qué zona?'}]})
     assert response.status_code == 200
-    assert [r['name'] for r in response.json['restaurants']] == ['Sazón de Trujillo']
+    # No available dishes were supplied: an average price is not evidence
+    # that an actual dish meets the requested budget.
+    assert response.json['restaurants'] == []
     assert response.json['filters'] == {'location': 'trujillo', 'cuisine': 'crioll', 'max_price': '30'}
 
 
@@ -70,3 +72,17 @@ def test_empty_catalogue(app, data, catalogue):
     response = client.post('/api/copilot/chat', json={'message':'Recomiéndame restaurantes'})
     assert response.json['restaurants'] == []
     assert 'Todavía no hay' in response.json['reply']
+
+
+def test_copilot_budget_uses_available_dish_price(app, data, catalogue, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [
+        {'id_plato': 1, 'id_restaurante': 2, 'restaurante_nombre': 'Mar Azul', 'nombre': 'Ceviche', 'precio': 28, 'categoria': 'Mariscos', 'descripcion': 'Fresco'},
+        {'id_plato': 2, 'id_restaurante': 1, 'restaurante_nombre': 'Sazón de Trujillo', 'nombre': 'Parrilla', 'precio': 55, 'categoria': 'Criolla'},
+    ])
+    client = app.test_client(); sign_in(client)
+    response = client.post('/api/copilot/chat', json={'message': 'Recomiéndame mariscos hasta 30 soles'})
+    assert response.status_code == 200
+    assert response.json['source'] == 'public_dish_catalog'
+    assert response.json['restaurants'][0]['name'] == 'Mar Azul'
+    assert response.json['restaurants'][0]['dish_price'] == '28'

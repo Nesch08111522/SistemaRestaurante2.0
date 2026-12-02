@@ -81,7 +81,7 @@ def navigation():
         ('auth.history', 'Mi historial', 'clock', True),
         ('auth.reviews', 'Mis reseñas', 'star', True)]),
         ('ASISTENTE', [('copilot.page', 'SmartResto Copilot', 'spark', True)]),
-        ('DESCUBRIR', [('admin.smartscan_scanner' if role == 'admin' else 'smartscan.scan', 'SmartScan', 'camera', True)]),
+        ('DESCUBRIR', [('auth.smartscan', 'SmartScan', 'camera', True)]),
         ('CENTRO DE CONTROL', [
         ('owner.dashboard', 'Mi empresa', 'business', business),
         ('ar.manage', 'Catálogo y Menú 3D', 'menu', business),

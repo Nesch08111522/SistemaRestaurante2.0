@@ -55,7 +55,8 @@ class AppController {
         this.elements.loadMoreBtn?.addEventListener('click', () => this.loadMoreRestaurants());
         this.elements.recommendationBtn?.addEventListener('click', (e) => {
             e.preventDefault();
-            this.openRecommendationModal();
+            window.search?.controller?.abort();
+            this.getRecommendations(document.getElementById('forest-query')?.value, document.getElementById('resultsGrid'));
         });
         document.querySelector('.close-modal')?.addEventListener('click', () => this.closeRecommendationModal());
         this.elements.recommendationForm?.addEventListener('submit', (e) => {
@@ -119,23 +120,25 @@ class AppController {
         const modal = this.elements.recommendationModal;
         if (modal) { modal.style.display = 'none'; modal.classList.remove('show'); }
     }
-    async getRecommendations() {
-        const form = this.elements.recommendationForm;
-        if (!form) return;
-        const formData = new FormData(form);
-        const data = {
-            location: formData.get('location') || '',
-            budget: parseFloat(formData.get('budget')) || 0,
-            food_preference: parseInt(formData.get('food_preference')) || 0,
-            visit_time: formData.get('visit_time') || '',
-            restrictions: formData.getAll('restrictions'),
-            goal: formData.get('goal') || ''
-        };
-        if (this.state.userLocation) {
-            data.lat = this.state.userLocation.lat;
-            data.lng = this.state.userLocation.lng;
-        }
+    async getRecommendations(text, target) {
+        const query = (text || '').trim();
+        const resultBox = target;
+        if (!query) { if (resultBox) resultBox.textContent = 'Escribe qué deseas buscar.'; return; }
+        if (resultBox) resultBox.textContent = 'Buscando en el catálogo actual…';
         try {
+            const interpreted = await fetch('/descubrir/api/ai/interpret', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({query})
+            });
+            const interpretation = interpreted.headers.get('Content-Type')?.includes('application/json') ? await interpreted.json() : null;
+            if (!interpreted.ok || !interpretation?.success) throw new Error(interpretation?.error || 'No se pudo interpretar tu búsqueda.');
+            const filters = interpretation.interpretacion || {};
+            let restaurantMatches = [];
+            if (resultBox === this.elements.resultsGrid) {
+                const matchesResponse = await fetch('/descubrir/api/restaurants?' + new URLSearchParams({q: query}));
+                if (matchesResponse.ok) restaurantMatches = (await matchesResponse.json()).restaurantes || [];
+            }
+            const data = {contexto: query, preferencias: filters.preferencias || [], restricciones: filters.restricciones || [], max_price: filters.max_price};
+            if (filters.cerca && this.state.userLocation) data.ubicacion = {latitud: this.state.userLocation.lat, longitud: this.state.userLocation.lng};
             const response = await fetch('/descubrir/api/recommend', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -147,15 +150,16 @@ class AppController {
                 if (response.redirected || response.status === 401) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
                 throw new Error(`El servidor devolvió una respuesta no válida (${response.status}). Revisa el registro del servidor.`);
             }
-            if (result.recomendacion?.items?.length) {
-                this.closeRecommendationModal();
-                alert(`¡Encontramos ${result.recomendacion.items.length} recomendaciones!`);
-            } else {
-                alert('No encontramos coincidencias.');
+            const items = result.recomendacion?.items || [];
+            if (!items.length && !restaurantMatches.length) { if (resultBox) resultBox.textContent = result.recomendacion?.razon || 'No encontramos coincidencias disponibles.'; return; }
+            if (resultBox) {
+                const escape = value => String(value || '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+                const candidates = result.recomendacion?.candidatos || [];
+                resultBox.innerHTML = restaurantMatches.map(r => this.renderRestaurantCard(window.ForestProcessor?.restaurant(r) || r)).join('') + `<div><p>Platos disponibles:</p><ul>${items.map(item => { const dish = candidates.find(c => c.id === item.id) || {}; return `<li><strong>${escape(item.nombre)}</strong> · ${escape(item.restaurante)} · S/ ${escape(dish.precio)} ${Number.isInteger(dish.id_restaurante) ? `<a href="/negocio/${dish.id_restaurante}">Ver restaurante</a>` : ''}</li>`; }).join('')}</ul></div>`;
             }
         } catch (error) {
             console.error('Error en recomendación:', error);
-            alert('Error al obtener recomendaciones.');
+            if (resultBox) resultBox.textContent = error.message || 'Error al obtener recomendaciones.';
         }
     }
     getUserLocation() {

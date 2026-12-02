@@ -83,6 +83,17 @@ class RealTimeSearch {
             const results = Array.isArray(data) ? data : (Array.isArray(data.restaurantes) ? data.restaurantes : []);
             const normalized = results.map(r => window.ForestProcessor?.restaurant(r) || r);
             this.updateResults(normalized);
+            if (data.platos?.length && this.resultsGrid) {
+                if (!normalized.length) this.resultsGrid.replaceChildren();
+                data.platos.forEach(dish => {
+                    const card = document.createElement('article'); card.className = 'restaurant-card';
+                    const title = document.createElement('h3'); title.textContent = dish.nombre;
+                    const detail = document.createElement('p'); detail.textContent = `${dish.restaurante} · S/ ${dish.precio}`;
+                    const link = document.createElement('a'); link.textContent = 'Ver restaurante';
+                    if (Number.isSafeInteger(Number(dish.id_restaurante))) link.href = `/negocio/${Number(dish.id_restaurante)}`;
+                    card.append(title, detail, link); this.resultsGrid.prepend(card);
+                });
+            }
             this.updateMapMarkers(normalized);
         } catch (error) {
             if (controller.signal.aborted) return;

@@ -38,7 +38,7 @@
         const card = document.createElement('a'); card.className = 'copilot-restaurant'; card.href = item.url;
         const name = document.createElement('strong'); name.textContent = item.name;
         const detail = document.createElement('span'); detail.textContent = [item.district, item.cuisine].filter(Boolean).join(' · ');
-        const price = document.createElement('span'); price.textContent = item.price !== null ? `S/ ${item.price} promedio` : 'Consulta la carta';
+        const price = document.createElement('span'); price.textContent = item.dish ? `${item.dish} · S/ ${item.dish_price}` : (item.price !== null ? `S/ ${item.price} promedio` : 'Consulta la carta');
         const link = document.createElement('b'); link.textContent = 'Ver restaurante ↗';
         card.append(name, detail, price, link); cards.append(card);
       });

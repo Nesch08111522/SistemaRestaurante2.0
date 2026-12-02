@@ -72,3 +72,30 @@ def test_hybrid_rank_respects_private_feedback():
                         feedback_by_dish={1: "me_interesa", 2: "no_me_interesa"})
     assert [row["id"] for row in rows] == [1]
     assert any("interés" in reason for reason in rows[0]["razones_deterministas"])
+
+
+def test_hybrid_rank_uses_free_text_and_individual_dish_budget():
+    rows = rank_catalog(
+        catalog=[
+            {"id": 1, "nombre": "Ensalada fresca", "descripcion": "Opción ligera y saludable", "precio": 24, "restricciones": []},
+            {"id": 2, "nombre": "Parrilla", "descripcion": "Plato contundente", "precio": 42, "restricciones": []},
+        ], preferences=["ligero"], restrictions=[], max_price=30,
+        context="algo ligero no tan caro limite de 30 soles",
+    )
+    assert [row["id"] for row in rows] == [1]
+    assert any("búsqueda" in reason for reason in rows[0]["razones_deterministas"])
+
+
+def test_public_search_finds_restaurant_from_real_dish(app, data, monkeypatch):
+    from app.models.restaurant import RestaurantModel
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(RestaurantModel, "list_published", lambda **_: [
+        {"id_restaurante": 8, "nombre": "Mar Real", "descripcion": "Carta marina", "estado_publicacion": "published"},
+    ])
+    monkeypatch.setattr(PlatosRepository, "list_recomendables", lambda: [
+        {"id_plato": 80, "id_restaurante": 8, "restaurante_nombre": "Mar Real", "nombre": "Ceviche clásico", "descripcion": "Pescado fresco", "precio": 29, "categoria": "Mariscos", "etiquetas": ["mar"]},
+    ])
+    response = app.test_client().get("/descubrir/api/restaurants?q=ceviche&max_price=30")
+    assert response.status_code == 200
+    assert response.json["restaurantes"][0]["nombre"] == "Mar Real"
+    assert response.json["platos"][0]["nombre"] == "Ceviche clásico"

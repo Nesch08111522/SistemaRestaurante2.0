@@ -116,14 +116,16 @@
       <h2 id="forest-recommendation-title">¿No sabes qué elegir?</h2>
       <p>Cuéntanos qué se te antoja y encontramos algo para ti.</p>
     </div>
-    <form id="forest-craving-form" onsubmit="event.preventDefault(); document.getElementById('recommendationBtn')?.click();">
+    <form id="forest-craving-form">
       <label class="sr-only" for="forest-craving">Describe lo que te gustaría comer</label>
       <input id="forest-craving" type="text" maxlength="300" placeholder="Ej: algo ligero, criollo o con pollo…" required>
       <button type="submit" id="forest-recommend">
         <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Recomendar
       </button>
     </form>
+    <div id="craving-results" aria-live="polite"></div>
   </section>
+
 
   <section id="cerca" class="forest-nearby" aria-labelledby="forest-nearby-title">
     <div>
@@ -157,9 +159,9 @@
 <script defer src="{{ url_for('static', filename='js/forest/processor.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/forest/logic-rules.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/forest/ui.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/forest/controller.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
-<script defer src="{{ url_for('static', filename='js/search.js') }}"></script>
+<script defer src="{{ url_for('static', filename='js/forest/controller.js', v='20261202-search2') }}"></script>
+<script defer src="{{ url_for('static', filename='js/app.js', v='20261202-search2') }}"></script>
+<script defer src="{{ url_for('static', filename='js/search.js', v='20261202-search2') }}"></script>
 <script defer src="{{ url_for('static', filename='js/map.js') }}"></script>
 <script defer src="{{ url_for('static', filename='js/ai-assistant.js') }}"></script>
 {% endblock %}
