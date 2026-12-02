@@ -47,6 +47,7 @@ def test_restricted_approval_rolls_back_even_when_confirmed(app, data, monkeypat
 
 
 def test_moderation_shows_block_and_no_approval_form(app, data, monkeypatch):
+    monkeypatch.setattr('app.blueprints.admin.list_content_reviews', lambda: [])
     data[0]['rol'] = 'admin'
     monkeypatch.setattr('app.repositories.restaurantes.RestaurantesRepository.list_pending_review',
                         lambda: [dict(id_restaurante=1, id_empresa=1, nombre='Cocaína Grill')])

@@ -11,6 +11,7 @@ from app.repositories.restaurantes import RestaurantesRepository
 from app.blueprints.workspace import actor, workspace_errors, WorkspaceError
 from app.db.repository import shared_transaction
 from app.services.restaurant_name_moderation import analyze_restaurant_name
+from app.services.restaurant_content_moderation import list_content_reviews
 
 bp = Blueprint("admin", __name__, template_folder="../../templates/admin")
 
@@ -74,10 +75,13 @@ def smartscan_dashboard():
 @login_required
 @role_required('admin')
 def moderations():
+    content_reviews = list_content_reviews()
+    restricted = {row['id_restaurante'] for row in content_reviews if row.get('suspendido') or row.get('rechazado')}
     restaurants = [{**row, 'name_review': analyze_restaurant_name(row.get('nombre'))}
-                   for row in RestaurantesRepository.list_pending_review()]
+                   for row in RestaurantesRepository.list_pending_review() if row['id_restaurante'] not in restricted]
     restaurants.sort(key=lambda row: not row['name_review']['flagged'])
     return render_template('admin/moderations.html', restaurants=restaurants,
+                           content_reviews=content_reviews,
                            flagged_count=sum(row['name_review']['flagged'] for row in restaurants))
 
 
@@ -102,6 +106,43 @@ def approve_restaurant(restaurant_id):
             id_recurso=str(restaurant_id), id_solicitud=getattr(request, 'request_id', None))
     flash('Restaurante aprobado y publicado.', 'success')
     return redirect(url_for('admin.moderations'))
+
+@bp.post('/moderaciones/<int:restaurant_id>/medida')
+@workspace_errors
+@login_required
+@role_required('admin')
+def moderate_restaurant_content(restaurant_id):
+    from datetime import datetime, timezone
+    from app.repositories.auditoria import EventosAuditoriaRepository
+    action = request.form.get('action')
+    reason = request.form.get('reason', '').strip()
+    if action not in {'suspend', 'block', 'review'}:
+        raise WorkspaceError('Medida de moderación inválida.', 400)
+    if not 10 <= len(reason) <= 2000:
+        raise WorkspaceError('Indica un motivo de entre 10 y 2000 caracteres.', 400)
+    with shared_transaction() as conn, conn.cursor() as cur:
+        cur.execute('SELECT * FROM public.restaurantes WHERE id_restaurante=%s FOR UPDATE', (restaurant_id,))
+        restaurant = cur.fetchone()
+        if not restaurant:
+            raise WorkspaceError('Restaurante no encontrado.', 404)
+        if action == 'review' and not (restaurant.get('suspendido') or restaurant.get('rechazado')):
+            raise WorkspaceError('El restaurante no tiene una restricción que levantar.', 409)
+        # Lifting a measure returns the business to review, never directly to publication.
+        RestaurantesRepository.update_fields(restaurant_id, dict(
+            suspendido=action == 'suspend', rechazado=action == 'block',
+            estado='pending_review', estado_aprobacion='pending', estado_publicacion='unpublished',
+            notas_moderacion=reason, moderado_en=datetime.now(timezone.utc)))
+        EventosAuditoriaRepository.record(
+            accion={'suspend': 'restaurante.suspender', 'block': 'restaurante.bloquear', 'review': 'restaurante.levantar_restriccion'}[action],
+            tipo_recurso='restaurante', id_recurso=str(restaurant_id),
+            id_empresa=restaurant.get('id_empresa'), id_usuario_actor=actor()['id'],
+            id_solicitud=getattr(request, 'request_id', None),
+            atributos=[dict(ruta='motivo', tipo_valor='texto', valor_texto=reason)])
+    flash({'suspend': 'Restaurante suspendido y retirado de publicación.',
+           'block': 'Restaurante bloqueado y retirado de publicación.',
+           'review': 'Restricción levantada. El restaurante queda pendiente de aprobación.'}[action], 'success')
+    return redirect(url_for('admin.moderations'))
+
 
 from . import moderation_messages  # noqa: E402,F401
 

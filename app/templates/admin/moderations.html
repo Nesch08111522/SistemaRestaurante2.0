@@ -2,7 +2,30 @@
 {% block title %}Revisión de restaurantes{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/moderation.css') }}">
-<div class="ws-pagehead"><div><h1>Restaurantes pendientes</h1><p>Revisa los datos del negocio antes de aprobar su publicación.</p></div></div>
+<div class="ws-pagehead"><div><h1>Moderación de restaurantes</h1><p>Revisa nombres y ofertas sospechosas, incluso en restaurantes ya publicados.</p></div></div>
+<h2>Alertas de contenido y restricciones</h2>
+<p>Se revisan los nombres, descripciones y categorías de productos, la descripción del local y sus textos de promoción al abrir esta pantalla. Las coincidencias requieren revisión humana; no se analizan imágenes ni se garantiza detectar todo contenido inapropiado.</p>
+{% for restaurant in content_reviews %}
+<section class="ws-card moderation-card">
+<h3>{{ restaurant.nombre }}</h3>
+<p>Restaurante #{{ restaurant.id_restaurante }} · {{ 'Bloqueado' if restaurant.rechazado else 'Suspendido' if restaurant.suspendido else 'Publicado' if restaurant.estado_publicacion == 'published' else 'No publicado' }}</p>
+{% for finding in restaurant.content_findings %}
+<div class="moderation-alert"><strong>{{ finding.source }}</strong><p class="moderation-message-text">{{ finding.text }}</p><ul>{% for reason in finding.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+{% endfor %}
+{% if restaurant.notas_moderacion %}<p class="moderation-message-text"><strong>Último motivo registrado:</strong> {{ restaurant.notas_moderacion }}</p>{% endif %}
+<p><a class="ws-button" href="{{ url_for('admin.restaurant_audit', restaurant_id=restaurant.id_restaurante) }}">Ver detalle / Auditoría</a> <a class="ws-button" href="{{ url_for('admin.moderation_messages', restaurant_id=restaurant.id_restaurante) }}">Solicitar corrección / Ver mensajes</a></p>
+<form method="post" action="{{ url_for('admin.moderate_restaurant_content', restaurant_id=restaurant.id_restaurante) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="reason-{{ restaurant.id_restaurante }}">Motivo de la medida (obligatorio)</label>
+<textarea class="moderation-textarea" id="reason-{{ restaurant.id_restaurante }}" name="reason" minlength="10" maxlength="2000" rows="2" required placeholder="Explica el producto detectado y el motivo de la medida"></textarea>
+<p>Suspender o bloquear retira el restaurante de publicación e impide nuevos pedidos.</p>
+<div class="moderation-actions">
+{% if not restaurant.suspendido and not restaurant.rechazado %}<button class="ws-button" type="submit" name="action" value="suspend">Suspender restaurante</button>{% endif %}
+{% if not restaurant.rechazado %}<button class="ws-button" type="submit" name="action" value="block">Bloquear restaurante</button>{% endif %}
+{% if restaurant.suspendido or restaurant.rechazado %}<button class="ws-button" type="submit" name="action" value="review">Levantar restricción y enviar a revisión</button>{% endif %}
+</div></form></section>
+{% else %}<p class="ws-card">Sin alertas de contenido ni restaurantes restringidos.</p>{% endfor %}
+<h2>Restaurantes pendientes de aprobación</h2>
 {% if flagged_count %}
 <div class="moderation-alert moderation-summary" role="alert"><strong>⚠ {{ flagged_count }} {{ 'restaurante requiere' if flagged_count == 1 else 'restaurantes requieren' }} atención</strong><p>Detectamos nombres que necesitan revisión. Los casos señalados aparecen primero.</p></div>
 {% endif %}
