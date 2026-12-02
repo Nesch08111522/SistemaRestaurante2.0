@@ -6,16 +6,17 @@
 {% if flagged_count %}
 <div class="moderation-alert moderation-summary" role="alert"><strong>⚠ {{ flagged_count }} {{ 'restaurante requiere' if flagged_count == 1 else 'restaurantes requieren' }} atención</strong><p>Detectamos nombres que necesitan revisión. Los casos señalados aparecen primero.</p></div>
 {% endif %}
-{% if restaurants %}<p>Revisión automática por reglas del nombre: detecta algunas señales de lenguaje inapropiado y otros rubros. La decisión final requiere revisión humana.</p>{% endif %}
+{% if restaurants %}<p>Revisión automática del nombre: detecta groserías, referencias a drogas, contenido sexual y otros rubros. Las referencias detectadas a drogas o contenido sexual bloquean la publicación hasta corregir el nombre; las demás alertas requieren revisión humana.</p>{% endif %}
 {% for restaurant in restaurants %}
 <section class="ws-card moderation-card"><h2>{{ restaurant.nombre }}</h2><p>Restaurante #{{ restaurant.id_restaurante }} · Empresa #{{ restaurant.id_empresa }}</p>
 {% if restaurant.name_review.flagged %}
-<div class="moderation-alert" id="name-alert-{{ restaurant.id_restaurante }}"><strong>⚠ Nombre pendiente de revisión</strong><ul>{% for reason in restaurant.name_review.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+<div class="moderation-alert" id="name-alert-{{ restaurant.id_restaurante }}"><strong>⚠ {{ 'Nombre no permitido: publicación bloqueada' if restaurant.name_review.blocked else 'Nombre pendiente de revisión' }}</strong><ul>{% for reason in restaurant.name_review.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
 {% else %}<p class="moderation-clear">Sin alertas detectadas en el nombre.</p>{% endif %}
 <p><a class="ws-button" href="{{ url_for('admin.restaurant_audit', restaurant_id=restaurant.id_restaurante) }}">Ver detalle / Auditoría</a> <a class="ws-button" href="{{ url_for('admin.moderation_messages', restaurant_id=restaurant.id_restaurante) }}">Solicitar corrección / Ver mensajes</a></p>
+{% if restaurant.name_review.blocked %}<p class="moderation-alert" role="alert">Solicita la corrección del nombre. No se puede aprobar ni publicar este local con el nombre actual.</p>{% else %}
 <form action="{{ url_for('admin.approve_restaurant', restaurant_id=restaurant.id_restaurante) }}" method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 {% if restaurant.name_review.flagged %}<label class="moderation-confirm"><input type="checkbox" name="name_review_confirmed" value="yes" required aria-describedby="name-alert-{{ restaurant.id_restaurante }}"> He revisado el nombre y confirmado que corresponde a un restaurante apto para publicación.</label>{% endif %}
-<button class="ws-button primary" type="submit">Aprobar y publicar</button></form></section>
+<button class="ws-button primary" type="submit">Aprobar y publicar</button></form>{% endif %}</section>
 {% else %}<p class="ws-card">No hay restaurantes pendientes.</p>{% endfor %}
 {% endblock %}

@@ -109,9 +109,12 @@ def edit_restaurant(restaurant_id):
         except WorkspaceError as error:
             return registration_form(request.form,error.message,error.status,restaurant,False)
         with shared_transaction():
-            RestaurantesRepository.update_fields(restaurant_id,fields)
+            updated = RestaurantesRepository.update_fields(restaurant_id,fields)
             save_lists(restaurant_id,lists)
-        flash('Ficha del restaurante actualizada.', 'success')
+        if updated and updated.get('estado') == 'pending_review':
+            flash('Ficha actualizada. El restaurante está pendiente de aprobación en Moderación y no será público hasta que se autorice.', 'success')
+        else:
+            flash('Ficha del restaurante actualizada.', 'success')
         return redirect(url_for('owner.dashboard'),code=303)
     values = {key: value if value is not None else '' for key,value in restaurant.items()}
     values['restaurante'] = restaurant['nombre']

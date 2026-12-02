@@ -92,6 +92,8 @@ def approve_restaurant(restaurant_id):
         if not restaurant:
             raise WorkspaceError('El restaurante no está pendiente o está bloqueado; actualiza la lista.', 409)
         review = analyze_restaurant_name(restaurant.get('nombre'))
+        if review.get('blocked'):
+            raise WorkspaceError('El nombre contiene referencias no permitidas a drogas o contenido sexual. Solicita su corrección antes de publicar.', 409)
         if review['flagged'] and request.form.get('name_review_confirmed') != 'yes':
             # Raising inside the transaction rolls back publication as well.
             raise WorkspaceError('Revisa la alerta del nombre y confirma la revisión antes de publicar.', 409)

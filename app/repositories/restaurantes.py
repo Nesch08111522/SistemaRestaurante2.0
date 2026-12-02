@@ -168,9 +168,20 @@ class RestaurantesRepository(PostgresRepository):
         payload = {k: v for k, v in values.items() if k in allowed}
         if not payload:
             return cls.get_by_id(id_restaurante)
-        names = list(payload)
-        assignments = ",".join(f"{name}=%s" for name in names)
         with shared_transaction() as conn, conn.cursor() as cur:
+            if "nombre" in payload:
+                payload["nombre"] = payload["nombre"].strip()
+                # Serialize renames and approvals against the current stored name.
+                cur.execute(f"SELECT nombre FROM {cls.table} WHERE id_restaurante=%s FOR UPDATE",
+                            (int(id_restaurante),))
+                current = cur.fetchone()
+                if current is None:
+                    return None
+                if payload["nombre"] != (current.get("nombre") or "").strip():
+                    payload.update(estado="pending_review", estado_aprobacion="pending",
+                                   estado_publicacion="unpublished", moderado_en=None)
+            names = list(payload)
+            assignments = ",".join(f"{name}=%s" for name in names)
             cur.execute(
                 f"UPDATE {cls.table} SET {assignments} "
                 f"WHERE id_restaurante=%s RETURNING *",
