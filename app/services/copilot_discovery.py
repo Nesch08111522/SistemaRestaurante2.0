@@ -10,7 +10,7 @@ def normalized(value):
 
 def wants_restaurants(message, history):
     text = normalized(message).lstrip(' ¿¡?!')
-    explicit = bool(re.search(r'recomiend|recomenda|donde (?:comer|cenar|almorzar|queda|hay|encontrar)|(?:busco|quiero|muestra|ver|hay|tienen|encuentro|ofrecen|que|cuales).*(?:restaurante|plato|comida|comer|ceviche|pollo|pizza|bebida|marisco)|\b(?:restaurantes?|ubicacion|direccion|cerca|liger[oa]|marisc\w*|cevich\w*|pizza|pollo|sushi|papa|huancaina|crioll\w*|chifa|hamburg\w*|postre\w*|presupuesto|barat\w*)\b', text))
+    explicit = bool(re.search(r'recomiend|recomenda|donde (?:comer|cenar|almorzar|queda|hay|encontrar)|(?:busco|quiero|muestra|ver|hay|tienen|encuentro|ofrecen|que|cuales).*(?:restaurante|plato|comida|comer|ceviche|pollo|pizza|bebida|marisco)|\b(?:restaurantes?|comidas?|bebidas?|precios?|ubicacion|direccion|cerca|liger[oa]|marisc\w*|cevich\w*|pizza|pollo|sushi|papa|huancaina|crioll\w*|chifa|chin[oa]|hamburg\w*|postre\w*|presupuesto|barat\w*)\b', text))
     if explicit and not re.search(r'(?:mi carta|mi negocio|mis platos|mis ventas|promocion|moderacion|pendiente|descripcion)', text):
         return True
     prior = [turn['content'] for turn in history if turn['role'] == 'user']
@@ -26,7 +26,7 @@ def money(value):
         return None
 
 
-def matches_cuisine(cuisine, dish):
+def matches_cuisine(cuisine, dish, restaurant=None):
     """Match declared dish metadata, never infer cuisine from the restaurant."""
     name = normalized(dish.get('nombre'))
     fields = normalized(' '.join(str(dish.get(key) or '') for key in ('nombre', 'descripcion', 'categoria')) + ' ' + ' '.join(dish.get('etiquetas') or []))
@@ -36,6 +36,9 @@ def matches_cuisine(cuisine, dish):
         return 'crioll' in fields or any(re.search(r'\b' + re.escape(name_part) + r'\b', name) for name_part in (
             'aji de gallina', 'lomo saltado', 'papa a la huancaina', 'arroz con pollo', 'seco de cabrito', 'tacu tacu', 'causa limena', 'carapulcra',
         ))
+    if cuisine == 'chifa':
+        declared_cuisine = normalized((restaurant or {}).get('tipo_cocina'))
+        return bool(re.search(r'\b(?:chifa|chin[oa]|oriental|chaufa|wantan|taypa)\b', fields + ' ' + declared_cuisine))
     return cuisine in fields
 
 
@@ -70,7 +73,7 @@ def recommend_restaurants(message, history, origin=None):
     current = normalized(message).strip().lstrip('¿¡?! ')
     # Only an elliptical follow-up carries the previous search. A fresh request
     # such as "restaurantes cerca" starts with no inherited cuisine or budget.
-    continuation = bool(re.match(r'^(?:pero\s+|no hay\s+|hay algo\s+|y\s+(?:en|con|por|hasta|sin|cerca|que|cuales|otro)|en\s+|vivo\s+|estoy\s+en\s+|soy de\s+|hasta\s+|menos de\s+|mi presupuesto\b)', current))
+    continuation = bool(re.match(r'^(?:pero\s+|no hay\s+|hay algo\s+|y\s+(?:en|con|por|hasta|sin|cerca|que|cuales|otro|precios|cuanto)|en\s+|vivo\s+|estoy\s+en\s+|soy de\s+|hasta\s+|menos de\s+|mi presupuesto\b)', current))
     prior = [normalized(t['content']) for t in history if t['role'] == 'user']
     queries = (prior[-3:] if continuation and any(wants_restaurants(q, []) for q in prior[-3:]) else []) + [current]
     from app.services.copilot_context import interpret_filters, compatible_diet, category_matches, opening_status, service_matches
@@ -80,7 +83,7 @@ def recommend_restaurants(message, history, origin=None):
     wants_light = any(re.search(r'\b(?:liger[oa]|livian[oa])\b', q) for q in queries)
     location, cuisine, ceiling = '', '', None
     cuisines = {'crioll': 'crioll', 'marisc': 'marisc', 'marino': 'marisc', 'marina': 'marisc', 'cevich': 'cevich', 'italian': 'italian',
-                'pizza': 'pizza', 'chifa': 'chifa', 'parrill': 'parrill', 'pollo': 'pollo', 'hamburg': 'hamburg', 'postre': 'postre', 'sushi': 'sushi', 'bebida': 'bebida',
+                'pizza': 'pizza', 'chifa': 'chifa', 'china': 'chifa', 'chino': 'chifa', 'oriental': 'chifa', 'parrill': 'parrill', 'pollo': 'pollo', 'hamburg': 'hamburg', 'postre': 'postre', 'sushi': 'sushi', 'bebida': 'bebida',
                 'vegetarian': 'vegetarian', 'vegan': 'vegan', 'japones': 'japones'}
     for query in queries:
         match = re.search(r'\ben\s+(?:(?:la )?(?:ciudad|zona|distrito)\s+de\s+)?([a-z ]+?)(?=\s+(?:con|por|hasta|de menos|y que|que cueste)\b|[,.!?]|$)', query)
@@ -101,7 +104,7 @@ def recommend_restaurants(message, history, origin=None):
             ceiling = price
     if forget_budget:
         ceiling = None
-    specific_intent = bool(re.search(r'\b(?:papa|huancaina)\b', current))
+    specific_intent = bool(re.search(r'\b(?:papa|huancaina)\b|\bpollo\s+a\s+la\s+brasa\b', current))
     restaurant_request = bool(re.search(r'\b(?:restaurantes?|chifas?|cevicherias?|pollerias?)\b', current)) and not specific_intent and not re.search(r'\b(?:platos?|comida que|precio de plato)\b', current)
     if restaurant_request and ceiling is None and not wants_light and not filters.dietary and not filters.allergens:
         from app.services.recommendations import _distance_km
@@ -116,7 +119,7 @@ def recommend_restaurants(message, history, origin=None):
             if location and location not in normalized(' '.join(str(row.get(k) or '') for k in ('distrito', 'direccion'))):
                 continue
             text = normalized(' '.join(str(row.get(k) or '') for k in ('nombre', 'tipo_cocina', 'descripcion')))
-            if cuisine and not (cuisine in text or (cuisine == 'marisc' and any(x in text for x in ('marin', 'cevicher', 'pescado')))):
+            if cuisine and not (cuisine in text or (cuisine == 'marisc' and any(x in text for x in ('marin', 'cevicher', 'pescado'))) or (cuisine == 'chifa' and any(x in text for x in ('chin', 'oriental')))):
                 continue
             distance = _distance_km(origin, row)
             candidates.append((row, distance))
@@ -156,6 +159,9 @@ def recommend_restaurants(message, history, origin=None):
             if 'huancaina' in current:
                 if not re.search(r'\bpapa\b.*\bhuancaina\b', normalized(dish.get('nombre'))):
                     continue
+            elif re.search(r'\bpollo\s+a\s+la\s+brasa\b', current):
+                if not re.search(r'\bpollo\b.*\bbrasa\b', normalized(dish.get('nombre'))):
+                    continue
             elif not re.search(r'\bpapas?\b', dish_text):
                 continue
         if wants_light:
@@ -175,7 +181,7 @@ def recommend_restaurants(message, history, origin=None):
         address = normalized(' '.join(str((restaurant or {}).get(key) or '') for key in ('distrito', 'direccion')))
         if location and location not in address:
             continue
-        if cuisine and not matches_cuisine(cuisine, dish):
+        if cuisine and not matches_cuisine(cuisine, dish, restaurant):
             continue
         price = money(dish.get('precio'))
         if ceiling is not None and (price is None or price > ceiling):

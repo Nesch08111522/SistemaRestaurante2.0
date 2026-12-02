@@ -160,8 +160,9 @@ def api_recommend():
         except (InvalidOperation, ValueError): return jsonify(success=False, error="max_price es inválido."), 400
     # Enforce an explicit budget in the request text even when a legacy client
     # did not call the interpreter or did not forward its result.
-    from app.services.copilot_discovery import _budget, normalized
-    textual_budget = _budget(normalized(contexto))
+    from app.services.natural_search import extract_deterministic
+    extracted_budget = extract_deterministic(contexto)['max_price']
+    textual_budget = Decimal(str(extracted_budget)) if extracted_budget is not None else None
     if textual_budget is not None:
         max_price = min(Decimal(str(max_price)), textual_budget) if max_price is not None else textual_budget
     selected_filters = payload.get('filters') or {}
@@ -182,7 +183,7 @@ def api_recommend():
             return jsonify(success=False, error='Filtro de servicio inválido.'), 400
     service_filters = Filters(delivery=payload.get('delivery', False) or detected.delivery)
     source = [p for p in source if service_matches(p, service_filters) and (not (payload.get('abierto_ahora') or detected.open_now) or opening_status(p) in {'open', 'closing'})]
-    catalog = [{"id": p["id_plato"], "tipo": "plato", "nombre": p["nombre"], "descripcion": p.get("descripcion"), "restaurante": p["restaurante_nombre"], "id_restaurante": p["id_restaurante"], "precio": float(p.get("precio") or 0), "restricciones": p.get("restricciones_dieteticas") or [], "etiquetas": p.get("etiquetas") or [], "categoria": p.get("categoria"), "calificacion": p.get("calificacion"), "latitud": p.get("latitud"), "longitud": p.get("longitud"), "promocion": bool(p.get("promocion")), "foto_url": url_for('ar.public_asset', resource_id=p['foto_recurso'], kind='foto') if p.get('foto_recurso') else None} for p in source]
+    catalog = [{"id": p["id_plato"], "tipo": "plato", "nombre": p["nombre"], "descripcion": p.get("descripcion"), "restaurante": p["restaurante_nombre"], "restaurante_cocina": p.get("restaurante_cocina"), "id_restaurante": p["id_restaurante"], "precio": float(p.get("precio") or 0), "restricciones": p.get("restricciones_dieteticas") or [], "etiquetas": p.get("etiquetas") or [], "categoria": p.get("categoria"), "calificacion": p.get("calificacion"), "latitud": p.get("latitud"), "longitud": p.get("longitud"), "promocion": bool(p.get("promocion")), "foto_url": url_for('ar.public_asset', resource_id=p['foto_recurso'], kind='foto') if p.get('foto_recurso') else None} for p in source]
     result = recommend(id_usuario_actor=uid, restricciones=restricciones, preferencias=preferencias, catalogo=catalog, contexto=contexto[:300], max_price=max_price, favorite_restaurant_ids=favorites, search_terms=terms, origin=origin, feedback_by_dish=feedback)
     if uid and contexto.strip(): SearchHistoryModel.register_search(uid, termino=contexto.strip()[:240], consulta=contexto.strip()[:240])
     return jsonify(success=True, catalogo_total=len(catalog), recomendacion=result), 200

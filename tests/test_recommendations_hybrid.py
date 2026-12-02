@@ -162,6 +162,37 @@ def test_service_words_do_not_become_dish_names():
     assert [row['id'] for row in rows] == [1]
 
 
+def test_natural_price_and_cuisine_queries_match_grounded_catalogue(monkeypatch):
+    from app.services.natural_search import interpret
+    monkeypatch.setattr('app.services.natural_search.call_json', lambda **_: {})
+    catalog = [
+        {'id': 1, 'nombre': 'Ceviche', 'descripcion': 'pescado fresco', 'precio': 25, 'restaurante_cocina': 'Marina'},
+        {'id': 2, 'nombre': 'Arroz chaufa', 'precio': 24, 'restaurante_cocina': 'Chifa peruano-chino'},
+        {'id': 3, 'nombre': 'Limonada', 'categoria': 'Bebida', 'precio': 8, 'restaurante_cocina': 'Chifa'},
+    ]
+    expected = {'comida marina precios': [1], 'que precios hay': [1, 2, 3], 'comida china': [2, 3], 'quiero algo para tomar': [3]}
+    for query, ids in expected.items():
+        parsed = interpret(query)
+        ranked = rank_catalog(catalog=catalog, preferences=parsed['preferencias'], restrictions=parsed['restricciones'], context=query)
+        assert set(row['id'] for row in ranked) == set(ids), query
+
+
+def test_public_ai_endpoint_handles_free_queries_and_returns_real_dishes(app, data, monkeypatch):
+    monkeypatch.setattr('app.ai.client._registrar_decision', lambda **_: None)
+    monkeypatch.setattr('app.services.natural_search.call_json', lambda **_: {})
+    monkeypatch.setattr('app.ai.recommender.call_json', lambda **_: {'items': []})
+    monkeypatch.setattr('app.repositories.platos.PlatosRepository.list_recomendables', lambda **_: [
+        {'id_plato': 11, 'id_restaurante': 1, 'restaurante_nombre': 'Mar Azul', 'restaurante_cocina': 'Marina', 'nombre': 'Ceviche', 'descripcion': 'Pescado fresco', 'precio': 25},
+        {'id_plato': 12, 'id_restaurante': 2, 'restaurante_nombre': 'Dragón', 'restaurante_cocina': 'Chifa peruano-chino', 'nombre': 'Chaufa', 'precio': 24},
+    ])
+    client = app.test_client()
+    for query, expected in [('comida marina precios', {11}), ('comida china', {12}), ('qué precios hay', {11, 12})]:
+        parsed = client.post('/descubrir/api/ai/interpret', json={'query': query}).json['interpretacion']
+        result = client.post('/descubrir/api/recommend', json={'contexto': query, **parsed})
+        assert result.status_code == 200
+        assert {item['id'] for item in result.json['recomendacion']['items']} == expected
+
+
 def test_recommend_api_accepts_legacy_widget_payload(app, data, monkeypatch):
     from app.repositories.platos import PlatosRepository
     monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda **_: [{
@@ -254,6 +285,8 @@ def test_market_uses_real_catalogue_and_links_to_order(app, data, monkeypatch):
     assert response.status_code == 200
     assert 'Plato real' in response.text
     assert '/mercado/nuevo?restaurante_id=4' in response.text
+    assert '/mercado/nuevo?restaurante_id=4&amp;plato_id=17' in response.text
+    assert 'Pedir plato' in response.text
     assert 'Casa Marea' not in response.text
 
 

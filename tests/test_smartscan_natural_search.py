@@ -143,6 +143,13 @@ def test_interpret_allergy_without_provider(monkeypatch):
     assert interpret('tengo alergia al maní')['alergenos'] == ['mani']
 
 
+def test_interpreter_does_not_accept_a_budget_invented_by_provider(monkeypatch):
+    from app.services.natural_search import interpret
+    monkeypatch.setattr('app.services.natural_search.call_json', lambda **_: {'max_price': 30})
+    assert interpret('algo ligero')['max_price'] is None
+    assert interpret('tengo 40 soles')['max_price'] == 40
+
+
 def test_natural_interpretation_extracts_budget_and_near(app, data, monkeypatch):
     monkeypatch.setattr("app.ai.client._registrar_decision", lambda **_: None)
     response = app.test_client().post("/descubrir/api/ai/interpret", json={"query": "mariscos cerca por menos de 60 soles"})

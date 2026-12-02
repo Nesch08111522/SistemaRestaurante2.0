@@ -62,3 +62,41 @@ test('recommendation sends CSRF and renders real dishes in its own section', asy
   assert.match(target.innerHTML, /Papa a la huancaína/);
   assert.match(target.innerHTML, /restaurante_id=4/);
 });
+
+test('market text search understands restaurant cuisine and dish terms', () => {
+  const handlers = {};
+  const input = {value:'', addEventListener:(event, fn)=>{handlers['input:'+event]=fn}};
+  const form = {addEventListener(){}, elements:{}};
+  const cards = [
+    {dataset:{id:'1',search:'Arroz chaufa pollo',cuisine:'Cocina chifa peruano-china'}, hidden:false},
+    {dataset:{id:'2',search:'Ceviche pescado',cuisine:'Marina'}, hidden:false},
+  ];
+  const count = {}, empty = {}, button = {addEventListener(){}};
+  const nodes = {'catalog-search':input,'results-count':count,'market-empty':empty,'market-filters':form,'market-filter-status':{},'market-recommend':button};
+  const context = vm.createContext({document:{getElementById:id=>nodes[id],querySelectorAll:selector=>selector.includes('[data-card]')?cards:[]}, URLSearchParams, AbortController, console});
+  const template = fs.readFileSync('app/templates/market/index.html','utf8');
+  const script = template.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+  vm.runInContext(script, context);
+  input.value='comida china'; handlers['input:input']();
+  assert.equal(cards[0].hidden, false); assert.equal(cards[1].hidden, true);
+  input.value='comida marina'; handlers['input:input']();
+  assert.equal(cards[0].hidden, true); assert.equal(cards[1].hidden, false);
+});
+
+test('market recommendation refreshes filters before rendering results', async () => {
+  const handlers = {}, calls = [];
+  const input = {value:'comida china', addEventListener(){}};
+  const form = {addEventListener(){}, elements:{max_price:{value:'30'}, dieta:{value:''}, alergeno_modo:{value:''}}};
+  const card = {dataset:{id:'12',search:'Arroz chaufa',cuisine:'Chifa'},hidden:false};
+  const status = {}, count = {}, empty = {}, filterStatus = {};
+  const nodes = {'catalog-search':input,'results-count':count,'market-empty':empty,'market-filters':form,'market-filter-status':filterStatus,'market-status':status,'market-recommend':{addEventListener:(event,fn)=>{handlers[event]=fn}}};
+  const context = vm.createContext({document:{getElementById:id=>nodes[id],querySelectorAll:selector=>selector.includes('[data-card]')?[card]:[],querySelector:()=>({content:'csrf'})}, URLSearchParams, AbortController, console, clearTimeout,
+    FormData:class { *[Symbol.iterator](){yield ['max_price','30']} },
+    fetch:async url=>{calls.push(String(url));return {ok:true,json:async()=>String(url).includes('/api/dishes?')?{success:true,platos:[{id_plato:12}]}:String(url).endsWith('/interpret')?{success:true,interpretacion:{preferencias:['chifa']}}:{success:true,recomendacion:{items:[{id:12}]}}};}});
+  const template=fs.readFileSync('app/templates/market/index.html','utf8');
+  vm.runInContext(template.match(/<script>\s*([\s\S]*?)<\/script>/)[1],context);
+  await handlers.click();
+  assert.match(calls[0], /\/api\/dishes\?/);
+  assert.equal(card.hidden,false);
+  assert.match(status.textContent,/coinciden/);
+});

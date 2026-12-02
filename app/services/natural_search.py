@@ -23,7 +23,7 @@ _PREFERENCE_ALIASES = {
     "vegano": ("vegano", "vegana"), "vegetariano": ("vegetariano", "vegetariana"),
     "postres": ("postre", "dulce"), "hamburguesas": ("hamburguesa",),
     "ligero": ("ligero", "ligera", "liviano", "liviana", "saludable", "fresco", "fresca", "ensalada"),
-    "criollo": ("criollo", "criolla"), "chifa": ("chifa",),
+    "criollo": ("criollo", "criolla"), "chifa": ("chifa", "chino", "china", "china-peruana", "oriental"),
     "bebida": ("bebida", "bebeida", "refresco", "jugo", "gaseosa"),
 }
 _RESTRICTIONS = {"vegano", "vegetariano", "sin gluten", "sin lactosa"}
@@ -61,6 +61,8 @@ def extract_deterministic(query: str) -> dict[str, Any]:
     """
     normalized = _text(query)
     preferences = [name for name, aliases in _PREFERENCE_ALIASES.items() if any(re.search(r'\b' + re.escape(alias) + r'\b', normalized) for alias in aliases)]
+    if re.search(r'\b(?:algo|una cosa)\s+(?:para|de)\s+tomar\b', normalized) and 'bebida' not in preferences:
+        preferences.append('bebida')
     restrictions = [item for item in _RESTRICTIONS if item in normalized]
     match = re.search(r"(?:menos de|hasta|por debajo de|maximo|limite|presupuesto|tengo)\s*(?:de\s*)?(?:s/?\.?\s*)?(\d{1,5}(?:[.,]\d{1,2})?)|\bcon\s+(?:s/\.?\s*)?(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:soles?\b|s/)", normalized)
     max_price = _price((match.group(1) or match.group(2)).replace(",", ".")) if match else None
@@ -84,8 +86,12 @@ def interpret(query: str, *, id_usuario_actor: int = 0) -> dict[str, Any]:
     # The model may refine terms, but explicit deterministic signals win on budget/location.
     preferences = list(dict.fromkeys([*deterministic["preferencias"], *model_preferences]))[:6]
     restrictions = list(dict.fromkeys([*deterministic["restricciones"], *_clean_terms(model.get("restricciones"), allowed=_RESTRICTIONS)]))
+    model_price = _price(model.get("max_price"))
+    mentioned_numbers = {_price(number.replace(',', '.')) for number in re.findall(r'\d{1,5}(?:[.,]\d{1,2})?', query)}
+    if model_price not in mentioned_numbers:
+        model_price = None
     return {"preferencias": preferences, "restricciones": restrictions,
-            "max_price": deterministic["max_price"] if deterministic["max_price"] is not None else _price(model.get("max_price")),
+            "max_price": deterministic["max_price"] if deterministic["max_price"] is not None else model_price,
             "cerca": deterministic["cerca"] or model.get("cerca") is True,
             "alergenos": deterministic["alergenos"],
             "delivery": deterministic["delivery"],

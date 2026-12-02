@@ -91,6 +91,7 @@ def _call_openrouter(
     max_tokens: int = 1024,
     temperature: float = 0.3,
     image_url: str | None = None,
+    timeout_seconds: float | None = None,
 ) -> dict[str, Any]:
     """
     Llama a OpenRouter y devuelve:
@@ -125,7 +126,7 @@ def _call_openrouter(
         f"{_BASE_URL}/chat/completions",
         headers=headers,
         data=json.dumps(body),
-        timeout=_TIMEOUT,
+        timeout=timeout_seconds if timeout_seconds is not None else _TIMEOUT,
     )
     elapsed_ms = int((time.perf_counter() - started) * 1000)
 
@@ -233,6 +234,7 @@ def call_json(
             max_tokens=max_tokens,
             temperature=temperature,
             image_url=image_url,
+            timeout_seconds=min(_TIMEOUT, 10) if kind in {'natural_search_interpret', 'recommend'} else None,
         )
     except _AIRateLimited:
         _registrar_decision(

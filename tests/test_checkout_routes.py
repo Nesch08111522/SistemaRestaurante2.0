@@ -65,6 +65,28 @@ def test_checkout_ready_schema_allows_ordering(app, data, monkeypatch):
         assert '5 porciones disponibles' in response.text
 
 
+def test_market_dish_link_preselects_only_available_dish_in_chosen_restaurant(app, data, monkeypatch):
+    monkeypatch.setattr('app.repositories.operations.OperationsRepository.catalog', lambda rid: [
+        {'id_plato': 3, 'nombre': 'Arroz con pollo', 'precio': 18, 'stock': 5},
+        {'id_plato': 4, 'nombre': 'Agotado', 'precio': 20, 'stock': 0},
+    ])
+    with app.test_client() as c:
+        sign_in(c)
+        response = c.get('/mercado/nuevo?restaurante_id=1&plato_id=3')
+        assert response.status_code == 200
+        assert "getElementById('dish-3')" in response.text
+        assert 'Confirmar pedido' in response.text
+        assert "getElementById('dish-4')" not in c.get('/mercado/nuevo?restaurante_id=1&plato_id=4').text
+        assert "getElementById('dish-999')" not in c.get('/mercado/nuevo?restaurante_id=1&plato_id=999').text
+
+
+def test_market_dish_link_preserves_destination_when_login_is_required(app, data):
+    response = app.test_client().get('/mercado/nuevo?restaurante_id=1&plato_id=3')
+    assert response.status_code == 302
+    from urllib.parse import urlsplit, parse_qs
+    assert parse_qs(urlsplit(response.location).query)['next'] == ['/mercado/nuevo?restaurante_id=1&plato_id=3']
+
+
 def test_checkout_no_businesses_has_clear_empty_state(app, data, monkeypatch):
     monkeypatch.setattr('app.models.restaurant.RestaurantModel.list_published', lambda **k: [])
     with app.test_client() as c:

@@ -63,16 +63,16 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
     concepts = {
         "ligero": {"ligero", "ligera", "liviano", "liviana"},
         "bebida": {"bebida", "bebidas", "jugo", "jugos", "refresco", "gaseosa", "limonada", "chicha", "agua"},
-        "mariscos": {"marino", "marina", "marinos", "marinas", "mariscos", "marisco", "pescado", "ceviche", "ceviches", "conchas", "camaron", "camarones", "pulpo", "calamar"},
+        "mariscos": {"marino", "marina", "marinos", "marinas", "mariscos", "marisco", "pescado", "pescados", "ceviche", "ceviches", "conchas", "camaron", "camarones", "langostino", "langostinos", "pulpo", "calamar"},
         "criollo": {"criollo", "criolla", "criollos", "criollas"},
         "pollo": {"pollo", "gallina"},
         "pizza": {"pizza", "pizzas"},
         "sushi": {"sushi", "maki", "makis"},
-        "chifa": {"chifa", "chaufa", "wantan", "taypa"},
+        "chifa": {"chifa", "chaufa", "wantan", "taypa", "chino", "china", "oriental"},
     }
     requested_concepts = {key for key, aliases in concepts.items() if key in preference_tokens or context_words & aliases or (key == "bebida" and "bebeida" in context_words)}
     generic_words = {'quiero', 'busco', 'buscar', 'recomienda', 'recomendar', 'dame', 'algo', 'comida', 'comidas', 'plato', 'platos', 'restaurante', 'restaurantes', 'para', 'con', 'una', 'unos', 'unas', 'por', 'que', 'sea', 'tengo', 'presupuesto', 'soles', 'sol', 'precio', 'menos', 'hasta', 'limite', 'maximo', 'barato', 'barata', 'baratos', 'baratas', 'economico', 'economica', 'caro', 'cerca', 'rico', 'rica', 'favor', 'ahora', 'hoy', 'gusta', 'gustaria'}
-    generic_words.update({'abierto', 'abierta', 'abiertos', 'abiertas', 'delivery', 'domicilio', 'entrega', 'casa', 'momento', 'este', 'tan', 'mas', 'sin', 'gluten', 'lactosa', 'vegano', 'vegana', 'vegetariano', 'vegetariana', 'comer', 'pedir', 'cuesta', 'cuesten', 'ofrecen', 'tengan', 'tiene', 'tienen', 'alguna', 'algun', 'recomiendame', 'platillo', 'platillos'})
+    generic_words.update({'abierto', 'abierta', 'abiertos', 'abiertas', 'delivery', 'domicilio', 'entrega', 'casa', 'momento', 'este', 'tan', 'mas', 'sin', 'gluten', 'lactosa', 'vegano', 'vegana', 'vegetariano', 'vegetariana', 'comer', 'pedir', 'cuesta', 'cuesten', 'ofrecen', 'tengan', 'tenga', 'tiene', 'tienen', 'alguna', 'algun', 'recomiendame', 'platillo', 'platillos', 'precios', 'preciois', 'reciois', 'cuanto', 'cuestan', 'vale', 'valen', 'hay', 'opciones', 'opcion', 'ver', 'dime', 'mostrar', 'muestra', 'comidas', 'economicos', 'economicas', 'puedes', 'podrias', 'quisiera', 'necesito', 'encontrar', 'encuentra', 'buscame', 'saber', 'todos', 'todas', 'alguno', 'donde', 'deseo', 'entre'})
     specific_words = {word for word in context_words if word not in generic_words and not word.isdigit()}
     from app.services.copilot_context import interpret_filters
     allergen_terms = interpret_filters([context]).allergens
@@ -80,6 +80,8 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
         specific_words -= allergen_terms | {'soy', 'alergia', 'alergico', 'alergica', 'alergias', 'puedo', 'proteina', 'proteinas'}
     if requested_concepts:
         specific_words -= set().union(*(concepts[key] for key in requested_concepts))
+    if 'bebida' in requested_concepts and 'tomar' in context_words:
+        specific_words.discard('tomar')
     feedback = feedback_by_dish or {}
     ranked: list[dict[str, Any]] = []
     for item in catalog:
@@ -120,6 +122,8 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
             reasons.append("Coincide con tus búsquedas anteriores: " + ", ".join(sorted(history_matches)[:3]))
         item_words = _words(" ".join(str(item.get(key) or "") for key in ("nombre", "categoria", "descripcion")))
         item_words |= _words(" ".join(str(tag) for tag in (item.get("etiquetas") or [])))
+        if 'chifa' in requested_concepts:
+            item_words |= _words(item.get('restaurante_cocina'))
         dish_name = _token(item.get('nombre'))
         if any(term in dish_name for term in ('huancaina', 'lomo saltado', 'aji de gallina', 'arroz con pollo', 'seco de cabrito', 'tacu tacu', 'causa limena')):
             item_words.add('criollo')
