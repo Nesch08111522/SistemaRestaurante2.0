@@ -18,7 +18,7 @@ SYSTEM = """Extrae filtros de una búsqueda gastronómica en español. Responde 
 No nombres restaurantes ni platos, no inventes ubicaciones ni precios. Si no hay dato, usa null o []."""
 
 _PREFERENCE_ALIASES = {
-    "mariscos": ("marisco", "mariscos", "pescado", "ceviche", "mar"),
+    "mariscos": ("marisco", "mariscos", "pescado", "ceviche", "mar", "marino", "marina"),
     "pollo": ("pollo",), "pizza": ("pizza",), "sushi": ("sushi",),
     "vegano": ("vegano", "vegana"), "vegetariano": ("vegetariano", "vegetariana"),
     "postres": ("postre", "dulce"), "hamburguesas": ("hamburguesa",),
@@ -55,7 +55,7 @@ def _clean_terms(value: object, *, allowed: set[str] | None = None) -> list[str]
 def interpret(query: str, *, id_usuario_actor: int = 0) -> dict[str, Any]:
     """Return sanitized filters, using deterministic extraction as a safe fallback."""
     normalized = _text(query)
-    preferences = [name for name, aliases in _PREFERENCE_ALIASES.items() if any(alias in normalized for alias in aliases)]
+    preferences = [name for name, aliases in _PREFERENCE_ALIASES.items() if any(re.search(r'\b' + re.escape(alias) + r'\b', normalized) for alias in aliases)]
     restrictions = [item for item in _RESTRICTIONS if item in normalized]
     match = re.search(r"(?:menos de|hasta|por debajo de|máximo|maximo|limite|límite)\s*(?:de\s*)?(?:s/?\.?\s*)?(\d{1,5}(?:[.,]\d{1,2})?)", normalized)
     max_price = _price(match.group(1).replace(",", ".")) if match else None

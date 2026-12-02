@@ -1830,3 +1830,48 @@
 .forest-recommendation-dialog .close-modal { position:absolute; top:.65rem; right:.8rem; font-size:1.7rem; border:0; background:transparent; cursor:pointer; }
 #recommendationResults { margin-top:1rem; }
 #recommendationResults li { margin:.65rem 0; }
+.forest-recommendation { flex-wrap:wrap; }
+.forest-recommendation #craving-results { flex: 1 1 100%; width: 100%; min-width:0; }
+.forest-recommendation #craving-results:empty { display:none; }
+.recommended-dishes { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; width:100%; }
+.recommended-dish { overflow:hidden; border:1px solid var(--theme-border); border-radius:14px; background:var(--theme-surface); color:var(--theme-text); }
+.recommended-dish img { width:100%; height:150px; object-fit:cover; display:block; }
+.recommended-dish div { padding:14px; }
+.recommended-dish h3,.recommended-dish p { margin:0 0 8px; }
+
+/* Give the prompt its own full-width row, independent of the results. */
+.forest-recommendation {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 24px;
+    row-gap: 20px;
+}
+.forest-recommendation .forest-chef { width: 130px; height: 96px; }
+.forest-recommendation-copy { min-width: 0; }
+.forest-recommendation #forest-craving-form {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+}
+.forest-recommendation #forest-craving { flex: 1 1 auto; }
+.forest-recommendation #forest-recommend {
+    min-height: 46px;
+    padding-inline: 24px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.forest-recommendation #craving-results { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+    .forest-recommendation { grid-template-columns: 72px minmax(0, 1fr); column-gap: 14px; row-gap: 16px; }
+    .forest-recommendation .forest-chef { width: 72px; height: 70px; }
+    .forest-recommendation #forest-craving-form { display: flex; flex-direction: row; align-items: center; border-radius: 18px; padding: 6px; }
+    .forest-recommendation #forest-craving { width: 100%; min-height: 48px; }
+    .forest-recommendation #forest-recommend { width: auto; min-height: 46px; padding-inline: 16px; }
+}
+@media (max-width: 380px) {
+    .forest-recommendation #forest-craving-form { flex-wrap: wrap; }
+    .forest-recommendation #forest-craving { flex-basis: 100%; }
+    .forest-recommendation #forest-recommend { width: 100%; }
+}

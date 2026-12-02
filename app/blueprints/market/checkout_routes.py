@@ -14,7 +14,7 @@ from . import bp
 @workspace_errors
 @login_required
 def checkout():
-    restaurants=[r for r in RestaurantModel.list_published(limit=100) if not r.get('suspendido') and not r.get('rechazado')]
+    restaurants=[r for r in RestaurantModel.list_published(limit=None) if not r.get('suspendido') and not r.get('rechazado')]
     raw=request.args.get('restaurante_id')
     try: rid=int(raw) if raw else None
     except (ValueError,TypeError): raise WorkspaceError('Restaurante inválido.')
@@ -29,7 +29,12 @@ def checkout():
             current_app.logger.warning('Checkout schema unavailable: %s', type(error).__name__)
             ordering_available = False
             dishes = PlatosRepository.list_publicados(rid)
-    return render_template('workspace/checkout.html', restaurants=restaurants,
+    try:
+        requested_dish = int(request.args.get('plato_id', '0'))
+    except (ValueError, TypeError):
+        requested_dish = 0
+    selected_dish = next((d['id_plato'] for d in dishes if d['id_plato'] == requested_dish and (d.get('stock') or 0) > 0), None)
+    return render_template('workspace/checkout.html', restaurants=restaurants, selected_dish=selected_dish,
                            restaurant=selected, dishes=dishes,
                            ordering_available=ordering_available)
 

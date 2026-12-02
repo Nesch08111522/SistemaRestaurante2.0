@@ -86,6 +86,36 @@ def test_hybrid_rank_uses_free_text_and_individual_dish_budget():
     assert any("búsqueda" in reason for reason in rows[0]["razones_deterministas"])
 
 
+def test_light_does_not_confuse_side_salad_with_main_dish():
+    rows = rank_catalog(catalog=[
+        {"id": 1, "nombre": "Pollo a la brasa", "descripcion": "Con ensalada fresca", "precio": 25},
+        {"id": 2, "nombre": "Ensalada de verduras", "descripcion": "Verduras", "precio": 20},
+    ], preferences=["ligero"], restrictions=[], context="algo ligero")
+    assert [row['id'] for row in rows] == [2]
+
+
+def test_marine_query_filters_dishes_not_restaurant_name():
+    rows = rank_catalog(catalog=[
+        {"id": 1, "nombre": "Pollo a la brasa", "restaurante": "Marino Azul", "precio": 22},
+        {"id": 2, "nombre": "Ceviche", "descripcion": "Pescado fresco", "precio": 28},
+    ], preferences=["mariscos"], restrictions=[], context="marino")
+    assert [row['id'] for row in rows] == [2]
+    assert rank_catalog(catalog=[{"id": 1, "nombre": "Pollo", "precio": 20}], preferences=[], restrictions=[], context="marino") == []
+
+
+def test_market_uses_real_catalogue_and_links_to_order(app, data, monkeypatch):
+    from app.repositories.platos import PlatosRepository
+    monkeypatch.setattr(PlatosRepository, 'list_recomendables', lambda: [{
+        'id_plato': 17, 'id_restaurante': 4, 'restaurante_nombre': 'Local real',
+        'nombre': 'Plato real', 'precio': 20, 'categoria': 'Principal',
+    }])
+    response = app.test_client().get('/mercado/')
+    assert response.status_code == 200
+    assert 'Plato real' in response.text
+    assert '/mercado/nuevo?restaurante_id=4' in response.text
+    assert 'Casa Marea' not in response.text
+
+
 def test_public_search_finds_restaurant_from_real_dish(app, data, monkeypatch):
     from app.models.restaurant import RestaurantModel
     from app.repositories.platos import PlatosRepository

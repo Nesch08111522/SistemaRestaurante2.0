@@ -2,7 +2,7 @@
 """Blueprint de mercado (delivery / e-commerce)."""
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, render_template, request, url_for
 
 from app.core.auth_guard import login_required
 from app.models.order import OrderModel
@@ -13,8 +13,11 @@ bp = Blueprint("market", __name__, template_folder="../../templates/market")
 
 @bp.get("/")
 def index():
-    restaurantes = RestaurantModel.list_published(limit=50)
-    return render_template("market/index.html", restaurantes=restaurantes)
+    from app.repositories.platos import PlatosRepository
+    platos = [dict(row) for row in PlatosRepository.list_recomendables()]
+    for plato in platos:
+        plato['foto_url'] = url_for('ar.public_asset', resource_id=plato['foto_recurso'], kind='foto') if plato.get('foto_recurso') else None
+    return render_template("market/index.html", platos=platos)
 
 
 @bp.get("/api/restaurantes")

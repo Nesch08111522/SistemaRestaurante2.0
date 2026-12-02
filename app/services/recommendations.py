@@ -5,11 +5,12 @@ from decimal import Decimal, InvalidOperation
 from math import asin, cos, radians, sin, sqrt
 from typing import Any
 from unicodedata import normalize as unicode_normalize
+from unicodedata import combining
 
 
 def _token(value: object) -> str:
     text = unicode_normalize("NFKD", str(value or ""))
-    return "".join(char for char in text.casefold() if not char.isascii() or char.isalnum() or char == " ").strip()
+    return "".join(char for char in text.casefold() if not combining(char) and (char.isalnum() or char == " ")).strip()
 
 
 def _tokens(values: object) -> set[str]:
@@ -60,8 +61,9 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
     searched = _tokens(search_terms or [])
     context_words = _words(context)
     concepts = {
-        "ligero": {"ligero", "ligera", "liviano", "liviana", "ensalada", "fresco", "fresca", "saludable"},
+        "ligero": {"ligero", "ligera", "liviano", "liviana"},
         "bebida": {"bebida", "bebidas", "jugo", "jugos", "refresco", "gaseosa", "limonada", "chicha", "agua"},
+        "mariscos": {"marino", "marina", "marinos", "marinas", "mariscos", "marisco", "pescado", "ceviche", "ceviches", "conchas", "camaron", "camarones", "pulpo", "calamar"},
     }
     requested_concepts = {key for key, aliases in concepts.items() if key in preference_tokens or context_words & aliases or (key == "bebida" and "bebeida" in context_words)}
     feedback = feedback_by_dish or {}
@@ -102,8 +104,11 @@ def rank_catalog(*, catalog: list[dict[str, Any]], preferences: list[str], restr
         if history_matches:
             score += Decimal(min(12, 4 * len(history_matches)))
             reasons.append("Coincide con tus búsquedas anteriores: " + ", ".join(sorted(history_matches)[:3]))
-        item_words = _words(" ".join(str(item.get(key) or "") for key in ("nombre", "restaurante", "categoria", "descripcion")))
+        item_words = _words(" ".join(str(item.get(key) or "") for key in ("nombre", "categoria", "descripcion")))
         item_words |= _words(" ".join(str(tag) for tag in (item.get("etiquetas") or [])))
+        # A side salad or a fresh ingredient does not make the main dish light.
+        if "ligero" in requested_concepts and "ensalada" in _words(item.get("nombre")) and not ({"pollo", "frita", "frito"} & _words(item.get("nombre"))):
+            item_words.add("ligero")
         if requested_concepts and not all(item_words & concepts[key] for key in requested_concepts):
             continue
         context_matches = {query_word for query_word in context_words if any(query_word == item_word or query_word[:5] == item_word[:5] for item_word in item_words)}

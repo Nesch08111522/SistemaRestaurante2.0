@@ -30,7 +30,8 @@ def _wants_json() -> bool:
 def _unauthorized():
     if _wants_json():
         return jsonify({"success": False, "error": "No autenticado", "code": "unauthorized"}), 401
-    return redirect(url_for("auth.login_form", next=request.path))
+    destination = request.full_path.rstrip('?')
+    return redirect(url_for("auth.login_form", next=destination))
 
 def _forbidden(message: str = "No autorizado"):
     if _wants_json():

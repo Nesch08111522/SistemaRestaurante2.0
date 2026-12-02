@@ -2,7 +2,7 @@ import {$,api,button,card,node,message,createViewer} from './menu3d-common.js';
 const root=$('menu3d');
 if(root){
   const rid=root.dataset.restaurant,open=createViewer(),form=$('m3d-filters');let category='',page=1,controller;
-  const actions=dish=>container=>{if(dish.modelo_url)container.append(button('Explorar en 3D',()=>open(dish,true)));container.append(button('Ver detalles',()=>open(dish)));};
+  const actions=dish=>container=>{if(dish.modelo_url)container.append(button('Explorar en 3D',()=>open(dish,true)));container.append(button('Ver detalles',()=>open(dish)));if(dish.esta_disponible){const link=node('a','Pedir este plato','m3d-button');link.href=`/mercado/nuevo?restaurante_id=${encodeURIComponent(rid)}&plato_id=${encodeURIComponent(dish.id_plato)}`;container.append(link);}};
   async function load(){
     controller?.abort();controller=new AbortController();const signal=controller.signal;
     $('m3d-grid').setAttribute('aria-busy','true');message('m3d-message','Cargando platos…');

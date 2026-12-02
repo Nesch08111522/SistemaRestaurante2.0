@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, render_template, request, url_for
 
 from app.core.auth_guard import login_required
 from app.models.restaurant import RestaurantModel
@@ -125,7 +125,7 @@ def api_recommend():
             price = Decimal(str(max_price))
             if not price.is_finite() or price < 0: raise InvalidOperation
         except (InvalidOperation, ValueError): return jsonify(success=False, error="max_price es inválido."), 400
-    catalog = [{"id": p["id_plato"], "tipo": "plato", "nombre": p["nombre"], "descripcion": p.get("descripcion"), "restaurante": p["restaurante_nombre"], "id_restaurante": p["id_restaurante"], "precio": float(p.get("precio") or 0), "restricciones": p.get("restricciones_dieteticas") or [], "etiquetas": p.get("etiquetas") or [], "categoria": p.get("categoria"), "calificacion": p.get("calificacion"), "latitud": p.get("latitud"), "longitud": p.get("longitud"), "promocion": bool(p.get("promocion"))} for p in PlatosRepository.list_recomendables()]
+    catalog = [{"id": p["id_plato"], "tipo": "plato", "nombre": p["nombre"], "descripcion": p.get("descripcion"), "restaurante": p["restaurante_nombre"], "id_restaurante": p["id_restaurante"], "precio": float(p.get("precio") or 0), "restricciones": p.get("restricciones_dieteticas") or [], "etiquetas": p.get("etiquetas") or [], "categoria": p.get("categoria"), "calificacion": p.get("calificacion"), "latitud": p.get("latitud"), "longitud": p.get("longitud"), "promocion": bool(p.get("promocion")), "foto_url": url_for('ar.public_asset', resource_id=p['foto_recurso'], kind='foto') if p.get('foto_recurso') else None} for p in PlatosRepository.list_recomendables()]
     result = recommend(id_usuario_actor=uid, restricciones=restricciones, preferencias=preferencias, catalogo=catalog, contexto=contexto[:300], max_price=max_price, favorite_restaurant_ids=favorites, search_terms=terms, origin=origin, feedback_by_dish=feedback)
     if uid and contexto.strip(): SearchHistoryModel.register_search(uid, termino=contexto.strip()[:240], consulta=contexto.strip()[:240])
     return jsonify(success=True, catalogo_total=len(catalog), recomendacion=result), 200

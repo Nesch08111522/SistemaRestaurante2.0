@@ -33,6 +33,7 @@ def recommend_restaurants(message, history):
             if r.get('estado_publicacion') == 'published' and not r.get('suspendido')
             and not r.get('rechazado') and r.get('estado') not in ('inactive', 'pending_review', 'suspended')]
     queries = [normalized(t['content']) for t in history if t['role'] == 'user'] + [normalized(message)]
+    wants_light = any(re.search(r'\b(?:liger[oa]|livian[oa])\b', q) for q in queries)
     location, cuisine, ceiling = '', '', None
     cuisines = {'crioll': 'crioll', 'marisc': 'marisc', 'cevich': 'cevich', 'italian': 'italian',
                 'pizza': 'pizza', 'chifa': 'chifa', 'parrill': 'parrill', 'polleria': 'pollo',
@@ -61,6 +62,11 @@ def recommend_restaurants(message, history):
     selected_dishes = []
     for dish in dishes:
         dish_text = normalized(' '.join(str(dish.get(key) or '') for key in ('nombre', 'descripcion', 'categoria', 'restaurante_nombre')) + ' ' + ' '.join(dish.get('etiquetas') or []))
+        if wants_light:
+            words = set(re.findall(r'[a-z]+', normalized(' '.join(str(dish.get(k) or '') for k in ('nombre', 'descripcion', 'categoria')) + ' ' + ' '.join(dish.get('etiquetas') or []))))
+            title = set(re.findall(r'[a-z]+', normalized(dish.get('nombre'))))
+            if not (words & {'ligero', 'ligera', 'liviano', 'liviana'} or ('ensalada' in title and not title & {'pollo', 'frito', 'frita'})):
+                continue
         restaurant = next((row for row in rows if row.get('id_restaurante') == dish.get('id_restaurante')), None)
         address = normalized(' '.join(str((restaurant or {}).get(key) or '') for key in ('distrito', 'direccion')))
         if location and location not in address:
@@ -101,7 +107,7 @@ def recommend_restaurants(message, history):
                 'filters': {'location': location, 'cuisine': cuisine, 'max_price': str(ceiling) if ceiling is not None else None}}
 
     selected = []
-    for row in rows if ceiling is None and not cuisine else []:
+    for row in rows if ceiling is None and not cuisine and not wants_light else []:
         address = normalized(' '.join(str(row.get(k) or '') for k in ['distrito', 'direccion']))
         description = normalized(' '.join(str(row.get(k) or '') for k in ['nombre', 'tipo_cocina', 'descripcion']))
         price = money(row.get('precio_promedio'))

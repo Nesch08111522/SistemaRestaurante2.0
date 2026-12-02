@@ -6,7 +6,7 @@
   <header class="m3d-restaurant-head">
     <div class="m3d-monogram" aria-hidden="true">{{ restaurante.nombre[:1] }}</div>
     <div><span class="m3d-eyebrow">MENÚ 3D · SMARTRESTO</span><h2>{{ restaurante.nombre }}</h2><p>{{ restaurante.direccion or restaurante.distrito or '' }}{% if restaurante.calificacion is not none %} · ★ {{ restaurante.calificacion }}{% endif %}{% if restaurante.hora_apertura and restaurante.hora_cierre %} · {{ restaurante.hora_apertura }}–{{ restaurante.hora_cierre }}{% endif %}</p></div>
-    <div class="m3d-actions"><a href="#m3d-categories">Categorías</a><button type="button" id="m3d-share">Compartir ↗</button></div>
+    <div class="m3d-actions"><a href="#m3d-categories">Categorías</a><a href="{{ url_for('market.checkout', restaurante_id=restaurante.id_restaurante) }}">Hacer pedido</a><button type="button" id="m3d-share">Compartir ↗</button></div>
   </header>
   <section class="m3d-hero">
     <div><span class="m3d-eyebrow">LA CARTA COBRA OTRA DIMENSIÓN</span><h1>Descubre cada plato desde una nueva perspectiva</h1><p>Acércate a los detalles. Gira, explora y encuentra tu próximo favorito con nuestra experiencia 3D.</p><a class="m3d-button" href="#m3d-catalog">Explorar menú ↓</a><span class="m3d-360">360° · A tu ritmo</span></div>
