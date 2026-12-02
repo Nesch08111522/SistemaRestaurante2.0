@@ -60,6 +60,17 @@ class EventosAuditoriaRepository(PostgresRepository):
             return list(cur.fetchall())
 
     @classmethod
+    def list_by_resource(cls, resource_type: str, resource_id: str, *, limit: int = 100):
+        with shared_transaction() as conn, conn.cursor() as cur:
+            cur.execute(
+                f"SELECT id_evento, accion, id_usuario_actor, creado_en FROM {cls.table} "
+                "WHERE tipo_recurso=%s AND id_recurso=%s "
+                "ORDER BY creado_en DESC, id_evento DESC LIMIT %s",
+                (resource_type, str(resource_id), max(1, min(int(limit), 200))),
+            )
+            return list(cur.fetchall())
+
+    @classmethod
     def record(
         cls,
         *,

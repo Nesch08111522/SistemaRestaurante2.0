@@ -10,6 +10,7 @@ from app.repositories.usuarios import UsuariosRepository
 from app.repositories.restaurantes import RestaurantesRepository
 from app.blueprints.workspace import actor, workspace_errors, WorkspaceError
 from app.db.repository import shared_transaction
+from app.services.restaurant_name_moderation import analyze_restaurant_name
 
 bp = Blueprint("admin", __name__, template_folder="../../templates/admin")
 
@@ -73,7 +74,11 @@ def smartscan_dashboard():
 @login_required
 @role_required('admin')
 def moderations():
-    return render_template('admin/moderations.html', restaurants=RestaurantesRepository.list_pending_review())
+    restaurants = [{**row, 'name_review': analyze_restaurant_name(row.get('nombre'))}
+                   for row in RestaurantesRepository.list_pending_review()]
+    restaurants.sort(key=lambda row: not row['name_review']['flagged'])
+    return render_template('admin/moderations.html', restaurants=restaurants,
+                           flagged_count=sum(row['name_review']['flagged'] for row in restaurants))
 
 
 @bp.post('/moderaciones/<int:restaurant_id>/aprobar')
@@ -86,8 +91,16 @@ def approve_restaurant(restaurant_id):
         restaurant = RestaurantesRepository.approve_and_publish(restaurant_id)
         if not restaurant:
             raise WorkspaceError('El restaurante no está pendiente o está bloqueado; actualiza la lista.', 409)
+        review = analyze_restaurant_name(restaurant.get('nombre'))
+        if review['flagged'] and request.form.get('name_review_confirmed') != 'yes':
+            # Raising inside the transaction rolls back publication as well.
+            raise WorkspaceError('Revisa la alerta del nombre y confirma la revisión antes de publicar.', 409)
         EventosAuditoriaRepository.record(accion='restaurante.aprobar_publicar', tipo_recurso='restaurante',
             id_usuario_actor=actor()['id'], id_empresa=restaurant.get('id_empresa'),
             id_recurso=str(restaurant_id), id_solicitud=getattr(request, 'request_id', None))
     flash('Restaurante aprobado y publicado.', 'success')
     return redirect(url_for('admin.moderations'))
+
+from . import moderation_messages  # noqa: E402,F401
+
+from . import restaurant_audit  # noqa: E402,F401
