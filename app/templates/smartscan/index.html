@@ -1,6 +1,35 @@
-{% extends "base.html" %}
+{% extends "workspace/base.html" if workspace_scan or (current_user and current_user.get('role') == 'admin') else "base.html" %}
+{% block section %}Administración / SmartScan / Escanear{% endblock %}
 {% block title %}SmartScan · SmartResto{% endblock %}
 {% block content %}
-<section id="smartScan" class="scan-page"><header><p class="scan-kicker">SMARTSCAN</p><h1>Foto de plato, opciones reales</h1><p>Identificamos la foto de forma orientativa y buscamos únicamente platos disponibles del catálogo.</p></header>
-<div class="scan-grid"><form id="scanForm" action="{{ url_for('smartscan.scan') }}" method="post" enctype="multipart/form-data" class="scan-card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input id="scanLat" type="hidden" name="latitud"><input id="scanLng" type="hidden" name="longitud"><label>Subir imagen<input id="scanLibrary" type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><label>Tomar foto<input id="scanCapture" type="file" accept="image/*" capture="environment"></label><label class="scan-near"><input id="scanNear" type="checkbox"> Ordenar coincidencias por cercanía</label><button id="scanOpenCamera" type="button" hidden>Usar cámara</button><section id="scanCamera" hidden><video id="scanVideo" autoplay muted playsinline></video><button id="scanTake" type="button">Capturar</button><button id="scanCloseCamera" type="button">Cerrar</button></section><img id="scanPreview" alt="Previsualización de la foto" hidden><p id="scanStatus" role="status" aria-live="polite"></p><button id="scanSubmit" class="sr-button" type="submit">Analizar y buscar</button></form><aside class="scan-card"><h2>Antes de continuar</h2><p>JPEG, PNG o WebP; máximo 8 MB. La foto se procesa en memoria al enviarla.</p><p>Ingredientes y alérgenos son orientativos: confírmalos con el negocio.</p></aside></div><div id="scanResult" aria-live="polite"></div></section>
-{% endblock %}{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/scan.css') }}">{% endblock %}{% block scripts %}<script defer src="{{ url_for('static', filename='js/scan.js') }}"></script>{% endblock %}
+{% if workspace_scan or (current_user and current_user.get('role') == 'admin') %}
+<nav class="ws-actions" aria-label="Secciones de SmartScan"><a class="ws-button primary" href="{{ url_for('admin.smartscan_scanner') }}" aria-current="page">Escanear plato</a><a class="ws-button" href="{{ url_for('admin.smartscan_dashboard') }}">Ver métricas</a></nav>
+{% endif %}
+<section id="smartScan" class="scan-page">
+  <header class="scan-hero">
+    <h1>Escanear plato</h1>
+    <p>Sube una foto para encontrar platos similares en el catálogo.</p>
+  </header>
+  <div class="scan-grid">
+    <form id="scanForm" action="{{ url_for('smartscan.scan') }}" method="post" enctype="multipart/form-data" class="scan-card scan-upload-card">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input id="scanLat" type="hidden" name="latitud"><input id="scanLng" type="hidden" name="longitud">
+      <label class="scan-dropzone" id="scanDropzone" for="scanLibrary">
+        <input id="scanLibrary" class="scan-file-input" type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+        <span class="scan-upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 7l2-3h4l2 3h4v13H4V7z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+        <span>Arrastra una foto aquí</span>
+        <span class="scan-select-button">Seleccionar foto</span>
+        <small>JPEG, PNG o WebP · Hasta 8 MB</small>
+      </label>
+      <img id="scanPreview" alt="Previsualización de la foto" hidden>
+      <div class="scan-camera-options"><button id="scanOpenCamera" type="button" hidden>Usar cámara</button><label class="scan-capture-label" for="scanCapture">Tomar foto<input id="scanCapture" class="scan-file-input" type="file" accept="image/*" capture="environment"></label></div>
+      <section id="scanCamera" hidden><video id="scanVideo" autoplay muted playsinline></video><button id="scanTake" type="button">Capturar</button><button id="scanCloseCamera" type="button">Cerrar</button></section>
+      <label class="scan-near"><input id="scanNear" type="checkbox"><span>Ordenar por cercanía</span></label>
+      <p id="scanStatus" role="status" aria-live="polite"></p>
+      <button id="scanSubmit" class="sr-button" type="submit">Buscar platos</button>
+      <p class="scan-caption">Ingredientes y alérgenos orientativos. Confírmalos con el negocio.</p>
+    </form>
+    <div id="scanResult" aria-live="polite"></div>
+  </div>
+</section>
+{% endblock %}{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/scan.css') }}">{% if workspace_scan or (current_user and current_user.get('role') == 'admin') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-smartscan.css') }}">{% endif %}{% endblock %}{% block scripts %}<script defer src="{{ url_for('static', filename='js/scan.js') }}"></script>{% endblock %}

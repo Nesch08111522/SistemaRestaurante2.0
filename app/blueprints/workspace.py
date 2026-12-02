@@ -70,7 +70,7 @@ def positive_id(value):
 def navigation():
     user = fresh_session_user() if not getattr(g, 'database_unavailable', False) else None
     role = (user or {}).get('role', 'guest')
-    business = role in {'business_owner', 'business_admin', 'manager', 'admin'}
+    business = role in {'business_owner', 'business_admin', 'manager'}
     service = business or role in {'cashier', 'waiter'}
     kitchen = business or role == 'kitchen'
     groups = [ ('MI EXPERIENCIA', [
@@ -81,7 +81,7 @@ def navigation():
         ('auth.history', 'Mi historial', 'clock', True),
         ('auth.reviews', 'Mis reseñas', 'star', True)]),
         ('ASISTENTE', [('copilot.page', 'SmartResto Copilot', 'spark', True)]),
-        ('DESCUBRIR', [('smartscan.scan', 'SmartScan', 'camera', True)]),
+        ('DESCUBRIR', [('admin.smartscan_scanner' if role == 'admin' else 'smartscan.scan', 'SmartScan', 'camera', True)]),
         ('CENTRO DE CONTROL', [
         ('owner.dashboard', 'Mi empresa', 'business', business),
         ('ar.manage', 'Catálogo y Menú 3D', 'menu', business),

@@ -1,7 +1,19 @@
 {% extends "workspace/base.html" %}
 {% block title %}SmartScan · métricas{% endblock %}
 {% block section %}Administración / SmartScan{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/admin-smartscan.css') }}">{% endblock %}
 {% block content %}
-<section class="ws-welcome"><span class="ws-eyebrow">CALIDAD DEL SERVICIO</span><h1>Uso de <em>SmartScan</em></h1><p>Indicadores operativos agregados. No muestra ni conserva fotografías, textos de consultas o identidad de usuarios.</p></section>
-<section class="ws-section"><h2>RESULTADOS DEL PROVEEDOR DE VISIÓN</h2>{% if metricas %}<div class="ws-grid three">{% for item in metricas %}<article class="ws-card ws-stat"><small>{{ {'ok':'Completados','cache':'Modo simulado','unavailable':'Proveedor no disponible','rate_limited':'Límite del proveedor','error':'Con error'}.get(item.estado, item.estado) }}</small><strong>{{ item.total }}</strong><p>análisis de plato</p></article>{% endfor %}</div>{% else %}<div class="ws-card ws-empty"><h3>Aún no hay análisis registrados</h3><p>Las métricas aparecerán cuando SmartScan procese fotos.</p></div>{% endif %}</section>
+{% set counts = namespace(total=0, ok=0, incidents=0) %}
+{% for item in metricas %}{% set counts.total = counts.total + item.total %}{% if item.estado == 'ok' %}{% set counts.ok = counts.ok + item.total %}{% elif item.estado in ['error', 'unavailable', 'rate_limited'] %}{% set counts.incidents = counts.incidents + item.total %}{% endif %}{% endfor %}
+<div class="ws-pagehead"><div><span class="ws-eyebrow">CONTROL GLOBAL</span><h1>SmartScan</h1><p>Consulta el uso del escáner y prueba un análisis sin salir de administración.</p></div><div class="ws-actions"><a class="ws-button" href="{{ url_for('admin.dashboard') }}">Panel general</a><a class="ws-button primary" href="{{ url_for('admin.smartscan_scanner') }}">Escanear un plato</a></div></div>
+<nav class="ws-actions" aria-label="Secciones de SmartScan"><a class="ws-button" href="{{ url_for('admin.smartscan_scanner') }}">Escanear plato</a><a class="ws-button primary" href="{{ url_for('admin.smartscan_dashboard') }}" aria-current="page">Métricas</a></nav>
+<section class="ws-section" aria-labelledby="scan-summary"><h2 id="scan-summary">RESUMEN · TODOS LOS REGISTROS</h2><div class="ws-grid three">
+<article class="ws-card ws-stat"><small>Análisis registrados</small><strong>{{ counts.total }}</strong><p>Total de registros de visión</p></article>
+<article class="ws-card ws-stat"><small>Completados</small><strong>{{ counts.ok }}</strong><p>Respuesta correcta del proveedor</p></article>
+<article class="ws-card ws-stat"><small>Incidencias</small><strong>{{ counts.incidents }}</strong><p>Errores, límites o falta de disponibilidad</p></article>
+</div></section>
+<section class="ws-section" aria-labelledby="scan-results"><div class="ws-pagehead"><div><h2 id="scan-results">Resultados del proveedor de visión</h2><p>Distribución por estado de los análisis registrados.</p></div><a class="ws-button small" href="{{ url_for('admin.smartscan_dashboard') }}">Actualizar métricas</a></div>
+{% if metricas %}<div class="ws-card"><ul class="scan-metrics-list">{% for item in metricas %}<li><div><span>{{ {'ok':'Completados','cache':'Modo simulado','unavailable':'Proveedor no disponible','rate_limited':'Límite del proveedor','error':'Con error','reserved':'En proceso'}.get(item.estado, item.estado) }}</span><strong>{{ item.total }} <small>· {{ ((item.total / counts.total * 100) if counts.total else 0)|round(1) }} %</small></strong></div><meter min="0" max="{{ counts.total or 1 }}" value="{{ item.total }}" aria-label="{{ item.estado }}: {{ item.total }} de {{ counts.total }}">{{ item.total }}</meter></li>{% endfor %}</ul></div>
+{% else %}<div class="ws-card ws-empty"><h3>Aún no hay análisis registrados</h3><p>Realiza un primer análisis desde el escáner. Sus resultados aparecerán aquí.</p><a class="ws-button primary" href="{{ url_for('admin.smartscan_scanner') }}">Abrir SmartScan</a></div>{% endif %}</section>
+<aside class="ws-section ws-card"><h2>Acerca de estas métricas</h2><p class="muted">Este resumen muestra únicamente cantidades agregadas. No incluye fotografías, textos de consultas ni identidad de usuarios. El modo simulado y los registros en proceso se muestran por separado de los completados.</p></aside>
 {% endblock %}
