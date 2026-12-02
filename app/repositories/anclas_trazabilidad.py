@@ -55,16 +55,16 @@ class AnclasTrazabilidadRepository:
 
     @classmethod
     def pending(cls, *, limit: int = 50, tipo_recurso: str | None = None) -> list[dict[str, Any]]:
-        if tipo_recurso not in (None, 'resena', 'decision_ia'):
+        if tipo_recurso not in (None, 'resena', 'decision_ia', 'moderacion_resena', 'resena_y_moderacion'):
             raise ValueError('Tipo de recurso inválido.')
         with shared_transaction() as conn, conn.cursor() as cur:
             cur.execute(
                 f"""SELECT * FROM {cls.table}
                     WHERE estado IN ('pendiente', 'fallido', 'enviado', 'timeout')
-                      AND (%s::text IS NULL OR tipo_recurso = %s)
+                      AND (%s::text IS NULL OR tipo_recurso = %s OR (%s = 'resena_y_moderacion' AND tipo_recurso IN ('resena','moderacion_resena')))
                       AND (estado IN ('enviado', 'timeout') OR proximo_intento_en IS NULL OR proximo_intento_en <= CURRENT_TIMESTAMP)
                     ORDER BY (hash_transaccion IS NULL), creado_en, id_ancla FOR UPDATE SKIP LOCKED LIMIT %s""",
-                (tipo_recurso, tipo_recurso, max(1, min(int(limit), 500))),
+                (tipo_recurso, tipo_recurso, tipo_recurso, max(1, min(int(limit), 500))),
             )
             return list(cur.fetchall())
 

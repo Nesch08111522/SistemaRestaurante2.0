@@ -1,0 +1,9 @@
+{% extends "workspace/base.html" %}
+{% block title %}Reseñas y trazabilidad{% endblock %}
+{% block content %}
+<div class="ws-pagehead"><div><span class="ws-eyebrow">CONTROL GLOBAL</span><h1>Reseñas y trazabilidad</h1><p>Revisa la visibilidad y las huellas de las reseñas sin modificar su contenido.</p></div></div>
+{% if not available %}<section class="ws-card"><h2>Preparación pendiente</h2><p>Para habilitar esta sección, aplica la migración de moderación de reseñas. No se ha modificado ningún dato.</p></section>
+{% else %}<section class="ws-card"><p>Se muestran hasta las 200 reseñas más recientes. Una huella pendiente o simulada no es una confirmación en blockchain.</p>{% for review in reviews %}
+<article class="ws-list-item"><div><strong>{{ review.restaurante }} · {{ review.calificacion }} / 5</strong><p>{{ review.comentario or 'Sin comentario' }}</p><p class="muted">{{ 'Pedido registrado antes de la reseña' if review.pedido_registrado else 'Pedido no acreditado' }} · {{ 'Oculta' if review.visibilidad == 'oculta' else 'Publicada' }} · Ancla: {{ review.ancla_estado or 'sin registro' }} · Reportes/apelaciones: {{ review.reportes }}</p></div><a class="ws-button" href="{{ url_for('admin.review_detail', review_id=review.id_resena) }}">Revisar seguimiento</a></article>
+{% else %}<p>No hay reseñas registradas.</p>{% endfor %}</section>{% endif %}
+{% endblock %}

@@ -9,6 +9,37 @@ if(root){
   studio.addEventListener('close',()=>{clearTimeout(pollTimer);revision++;clearPreviews();});
   function editor(dish=null){editing=dish;form.reset();for(const name of ['nombre','precio','categoria','descripcion','ingredientes','restricciones_dieteticas','etiquetas','alergenos'])form.elements[name].value=Array.isArray(dish?.[name])?dish[name].join('\n'):(dish?.[name]??'');form.elements.esta_disponible.checked=dish?!!dish.esta_disponible:true;form.elements.es_recomendado.checked=!!dish?.es_recomendado;message('m3d-editor-message','');$('m3d-editor').showModal();}
   $('m3d-new').addEventListener('click',()=>editor());
+  function stockEditor(dish, container) {
+    const box=node('section',undefined,'m3d-stock');
+    const title=node('strong','Porciones disponibles','m3d-stock-title');
+    const status=node('p','Consultando stock…','m3d-stock-status');
+    status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
+    const controls=node('div',undefined,'m3d-stock-controls');
+    const input=node('input'); input.type='number'; input.min='0'; input.max='1000000'; input.step='1'; input.inputMode='numeric'; input.setAttribute('aria-label',`Porciones disponibles para ${dish.nombre}`); input.disabled=true;
+    const save=node('button','Guardar'); save.type='button'; save.disabled=true;
+    controls.append(input,save); box.append(title,status,controls); container.append(box);
+    let version=null;
+    async function refresh() {
+      const result=await api(`/ar/api/gestion/platos/${dish.id_plato}/stock`);
+      version=result.stock.version; input.value=result.stock.disponibles;
+      status.textContent=`Actual: ${result.stock.disponibles} ${result.stock.disponibles===1?'porción':'porciones'}`;
+      status.classList.remove('m3d-error'); input.disabled=false; save.disabled=false;
+    }
+    save.addEventListener('click',async()=>{
+      if(!input.checkValidity() || !/^\d+$/.test(input.value)){status.textContent='Ingresa un número entero de porciones.';status.classList.add('m3d-error');return;}
+      save.disabled=true; input.disabled=true; status.textContent='Guardando…';
+      try {
+        const result=await api(`/ar/api/gestion/platos/${dish.id_plato}/stock`,{method:'PUT',body:{cantidad:Number(input.value),version}});
+        version=result.stock.version; input.value=result.stock.disponibles;
+        status.textContent=`Guardado: ${result.stock.disponibles} ${result.stock.disponibles===1?'porción disponible':'porciones disponibles'}.`;
+        status.classList.remove('m3d-error');
+      } catch(error) {
+        status.textContent=error.message+' Vuelve a cargar la carta para consultar el stock actual.'; status.classList.add('m3d-error');
+        version=null;
+      } finally { input.disabled=version===null; save.disabled=version===null; }
+    });
+    refresh().catch(error=>{status.textContent=`Stock no disponible: ${error.message}`;status.classList.add('m3d-error');controls.hidden=true;});
+  }
   async function load(){
     if(!select.value)return;
     const ticket=++revision;message('m3d-message','Cargando carta…');
@@ -18,17 +49,7 @@ if(root){
       $('m3d-admin-grid').replaceChildren(...data.platos.map(d=>card(d,container=>{
         container.append(node('span',d.publicado?'Publicado':'Borrador','m3d-tag'),button('Editar',()=>editor(d)),button('Fotos y modelos',()=>startStudio(d)),button(d.publicado?'Despublicar':'Publicar plato',async e=>{
           e.currentTarget.disabled=true;try{await api(`/ar/api/gestion/platos/${d.id_plato}/publicacion`,{method:'POST',body:{publicado:!d.publicado}});await load();message('m3d-message',d.publicado?'Plato retirado del menú público.':'Plato publicado. Solo se mostrará un modelo si ha sido aprobado.');}catch(err){message('m3d-message',err.message,true);e.target.disabled=false;}
-        }),button('Asignar porciones',async event=>{
-          event.currentTarget.disabled=true;
-          try{
-            const current=await api(`/ar/api/gestion/platos/${d.id_plato}/stock`);
-            const value=window.prompt(`Porciones disponibles para ${d.nombre}:`,String(current.stock.disponibles));
-            if(value===null)return;
-            if(!/^\d+$/.test(value.trim()))throw Error('Ingresa un número entero de porciones.');
-            await api(`/ar/api/gestion/platos/${d.id_plato}/stock`,{method:'PUT',body:{cantidad:Number(value),version:current.stock.version}});
-            message('m3d-message','Porciones actualizadas.');
-          }catch(err){message('m3d-message',err.message,true);}finally{event.currentTarget.disabled=false;}
-        }));if(d.modelo_url)container.append(button('Explorar en 3D',()=>open(d,true)));
+        }));stockEditor(d,container);if(d.modelo_url)container.append(button('Explorar en 3D',()=>open(d,true)));
       })));
       if(!data.platos.length)$('m3d-admin-grid').append(node('p','Registra tu primer plato para empezar.','m3d-empty'));
       $('m3d-prev').disabled=page===1;$('m3d-next').disabled=!data.hay_mas;$('m3d-page').textContent=`Página ${page}`;

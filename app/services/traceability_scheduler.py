@@ -11,7 +11,7 @@ _threads = {}
 def run_once():
     from app.repositories.anclas_trazabilidad import AnclasTrazabilidadRepository
     from app.services.traceability import _process_onchain
-    return _process_onchain(AnclasTrazabilidadRepository, limit=50, tipo_recurso='resena')
+    return _process_onchain(AnclasTrazabilidadRepository, limit=50, tipo_recurso='resena_y_moderacion')
 
 
 def _run(app, interval):

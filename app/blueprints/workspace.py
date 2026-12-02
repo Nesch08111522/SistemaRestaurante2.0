@@ -94,6 +94,7 @@ def navigation():
         ('admin.smartscan_dashboard', 'SmartScan: métricas', 'camera', role == 'admin'),
         ('admin.users', 'Usuarios', 'user', role == 'admin'),
         ('admin.moderations', 'Moderación', 'shield', role == 'admin')]),
+        ('TRAZABILIDAD', [('admin.review_tracking', 'Reseñas y trazabilidad', 'shield', role == 'admin')]),
         ('MI CUENTA', [
         ('auth.notifications', 'Notificaciones', 'bell', True),
         ('auth.profile', 'Mi perfil', 'user', True),

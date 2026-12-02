@@ -104,3 +104,4 @@ def approve_restaurant(restaurant_id):
 from . import moderation_messages  # noqa: E402,F401
 
 from . import restaurant_audit  # noqa: E402,F401
+from . import review_tracking  # noqa: E402,F401

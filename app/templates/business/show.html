@@ -62,6 +62,8 @@
         {% for resena in resenas %}
         <li style="margin:12px 0;padding:12px;border:1px solid var(--theme-border);border-radius:8px;">
           <strong>{{ resena.calificacion }}★</strong> — {{ resena.comentario or 'Sin comentario' }}
+          {% if resena.pedido_registrado %}<small> · Pedido registrado antes de la reseña</small>{% endif %}
+          {% if session.get('user_id') %}<details><summary>Reportar reseña</summary><form method="post" action="{{ url_for('auth.report_review', review_id=resena.id_resena) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Motivo del reporte<textarea name="detail" minlength="10" maxlength="1000" required></textarea></label><button type="submit">Enviar reporte</button></form></details>{% endif %}
         </li>
         {% endfor %}
       </ul>

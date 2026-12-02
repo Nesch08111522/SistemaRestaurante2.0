@@ -43,6 +43,39 @@ def test_review_hash_is_stable_without_raw_comment_or_user():
     assert traceability.pseudonymize(21) != "21"
 
 
+def test_moderation_anchor_contains_no_raw_identity_or_detail(monkeypatch):
+    event = {'id_evento': 8, 'id_resena': 3, 'id_actor': 12, 'accion': 'ocultar',
+             'motivo': 'datos_personales', 'detalle': 'Información privada del usuario', 'creado_en': '2026-12-02T12:00:00Z'}
+    captured = {}
+    original = traceability.canonical_hash
+    def capture(payload):
+        captured.update(payload)
+        return original(payload)
+    monkeypatch.setattr(traceability, 'canonical_hash', capture)
+    store = Store()
+    anchor = traceability.enqueue_moderation(event, store)
+    assert anchor['tipo_recurso'] == 'moderacion_resena'
+    assert anchor['id_recurso'] == 8
+    assert len(anchor['hash_canonico']) == 64
+    assert 'Información privada' not in str(captured)
+    assert captured['actor'] != '12'
+    assert traceability.moderation_hash({**event, 'detalle':'Texto distinto'}) != anchor['hash_canonico']
+
+
+def test_moderation_and_review_hash_domains_are_distinct():
+    event = {'id_evento': 3, 'id_resena': 3, 'id_actor': 21, 'accion': 'ocultar',
+             'motivo': 'spam', 'detalle': 'Reporte revisado', 'creado_en': '2026-01-01T00:00:00Z'}
+    assert traceability.moderation_hash(event) != traceability.review_hash(review())
+
+
+def test_moderation_hash_normalizes_timestamp_timezone():
+    from datetime import datetime, timezone, timedelta
+    event = {'id_evento': 3, 'id_resena': 3, 'id_actor': 21, 'accion': 'ocultar',
+             'motivo': 'spam', 'detalle': 'Reporte revisado', 'creado_en': datetime(2026, 12, 2, 10, tzinfo=timezone.utc)}
+    local = event['creado_en'].astimezone(timezone(timedelta(hours=-5)))
+    assert traceability.moderation_hash(event) == traceability.moderation_hash({**event, 'creado_en': local})
+
+
 def test_legacy_anchor_secret_is_supported(monkeypatch):
     monkeypatch.delenv("TRACEABILITY_PSEUDONYM_SECRET", raising=False)
     monkeypatch.setenv("ANCHOR_PSEUDONYM_SECRET", "legacy-secret-" * 3)

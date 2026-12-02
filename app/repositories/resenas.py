@@ -33,9 +33,13 @@ class ResenasRepository(PostgresRepository):
     def list_by_restaurante(
         cls, id_restaurante: int, *, limit: int = 100
     ) -> list[dict[str, Any]]:
+        from app.repositories.resena_seguimiento import ReviewTracking
+        enabled = ReviewTracking.available()
+        visibility = "AND NOT EXISTS (SELECT 1 FROM public.resena_moderacion_estado s WHERE s.id_resena=resenas.id_resena AND s.estado='oculta') " if enabled else ""
+        verified = ", EXISTS(SELECT 1 FROM public.pedidos_mercado p JOIN public.web_pedidos_control w ON w.id_pedido=p.id_pedido WHERE p.id_usuario=resenas.id_usuario AND p.id_restaurante=resenas.id_restaurante AND p.estado='delivered' AND p.creado_en<=resenas.creado_en) AS pedido_registrado" if enabled else ""
         with shared_transaction() as conn, conn.cursor() as cur:
             cur.execute(
-                f"SELECT * FROM {cls.table} WHERE id_restaurante=%s "
+                f"SELECT resenas.* {verified} FROM {cls.table} WHERE id_restaurante=%s {visibility}"
                 f"ORDER BY creado_en DESC NULLS LAST, id_resena DESC LIMIT %s",
                 (int(id_restaurante), int(limit)),
             )
@@ -124,11 +128,13 @@ class ResenasRepository(PostgresRepository):
 
     @classmethod
     def average_for_restaurante(cls, id_restaurante: int) -> dict[str, Any]:
+        from app.repositories.resena_seguimiento import ReviewTracking
+        visibility = "AND NOT EXISTS (SELECT 1 FROM public.resena_moderacion_estado s WHERE s.id_resena=resenas.id_resena AND s.estado='oculta') " if ReviewTracking.available() else ""
         with shared_transaction() as conn, conn.cursor() as cur:
             cur.execute(
                 f"SELECT COUNT(*) AS total, "
                 f"COALESCE(AVG(calificacion),0) AS promedio "
-                f"FROM {cls.table} WHERE id_restaurante=%s",
+                f"FROM {cls.table} WHERE id_restaurante=%s {visibility}",
                 (int(id_restaurante),),
             )
             row = cur.fetchone()

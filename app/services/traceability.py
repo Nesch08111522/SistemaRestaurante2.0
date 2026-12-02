@@ -51,6 +51,29 @@ def review_hash(review: dict[str, Any]) -> str:
     })
 
 
+def moderation_hash(event: dict[str, Any]) -> str:
+    """One-way commitment to a decision; never expose its text or actor on chain."""
+    created = event['creado_en']
+    if isinstance(created, datetime):
+        if created.tzinfo is None:
+            raise ValueError('La fecha del evento debe incluir zona horaria.')
+        created = created.astimezone(timezone.utc).isoformat(timespec='microseconds')
+    return canonical_hash({
+        "version": "smartresto.moderation.v1", "type": "review_moderation",
+        "event": int(event['id_evento']), "review": int(event['id_resena']),
+        "actor": pseudonymize('moderation:actor:' + str(event['id_actor'])), "action": _normalise(event['accion']),
+        "reason": _normalise(event['motivo']), "detail_hmac": pseudonymize('moderation:detail:' + _normalise(event['detalle'])),
+        "created": str(created),
+    })
+
+
+def enqueue_moderation(event: dict[str, Any], store: AnchorStore | None = None) -> dict[str, Any]:
+    from app.repositories.anclas_trazabilidad import AnclasTrazabilidadRepository
+    store = store or AnclasTrazabilidadRepository
+    return store.enqueue(tipo_recurso='moderacion_resena', id_recurso=int(event['id_evento']),
+                         hash_canonico=moderation_hash(event))
+
+
 def ai_decision_hash(decision: dict[str, Any]) -> str:
     return canonical_hash({
         "version": "smartresto.trace.v1", "type": "ai_decision",

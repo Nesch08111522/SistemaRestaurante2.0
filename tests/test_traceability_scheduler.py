@@ -24,3 +24,11 @@ def test_worker_disabled_during_tests_or_without_onchain(monkeypatch):
     assert scheduler.ensure_started(SimpleNamespace(testing=True)) is False
     monkeypatch.setenv('ANCHOR_MODE', 'off')
     assert scheduler.ensure_started(SimpleNamespace(testing=False)) is False
+
+
+def test_worker_processes_reviews_and_moderation_only(monkeypatch):
+    from app.services import traceability
+    seen = {}
+    monkeypatch.setattr(traceability, '_process_onchain', lambda store, **kwargs: seen.update(kwargs) or {'processed': 0})
+    scheduler.run_once()
+    assert seen['tipo_recurso'] == 'resena_y_moderacion'

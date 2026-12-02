@@ -1,6 +1,6 @@
 {% extends "workspace/base.html" %}
 {% block title %}Gestionar Menú 3D · SmartResto{% endblock %}
-{% block head %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{{ url_for('static', filename='css/menu3d.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/menu-import.css') }}">{% endblock %}
+{% block head %}<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{{ url_for('static', filename='css/menu3d.css', v='stock-inline-2') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/menu-import.css') }}">{% endblock %}
 {% block content %}
 <div class="m3d" id="menu3d-admin">
   <header class="m3d-heading"><span class="m3d-eyebrow">TU RESTAURANTE / ESTUDIO 3D</span><h1>De tu cocina,<br>a una nueva dimensión.</h1><p>Administra tu carta, fotografía tus platos y aprueba cada modelo antes de compartirlo.</p></header>
@@ -33,4 +33,4 @@
   {% include 'ar/viewer.html' %}
 </div>
 {% endblock %}
-{% block scripts %}<script type="module" src="{{ url_for('static',filename='js/menu3d-admin.js', v='stock-1') }}"></script><script type="module" src="{{ url_for('static', filename='js/menu-import.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static',filename='js/menu3d-admin.js', v='stock-inline-2') }}"></script><script type="module" src="{{ url_for('static', filename='js/menu-import.js') }}"></script>{% endblock %}
